@@ -280,7 +280,7 @@ export class Skin {
   }
 
   private depthAt(mode: string, frame: number, weights: Weights) {
-    // Changed for Myocardium: frames may be fractions, so slow playback stays smooth.
+    // Changed for Kairos: frames may be fractions, so slow playback stays smooth.
     const list = this.timings.get(mode) ?? this.depth
     const f = Math.floor(frame)
     const a = list[f % list.length], b = f + 1 < list.length ? list[f + 1] : 1

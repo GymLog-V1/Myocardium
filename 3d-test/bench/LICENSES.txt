@@ -1,8 +1,8 @@
-Myocardium bench press test: third-party parts
+Kairos bench press test: third-party parts
 
 TALKTOFIT 3D EXERCISES (body model, skin picture, movement engine used by src/make_clip.py, and src/talktofit/)
 https://github.com/cihataykas/talktofit-3d-exercises
-Changed for Myocardium: the press is made again with a flatter back, chest-level depth, a new bench and clearer mistakes; the skin picture is smaller; skin.ts can play between two frames.
+Changed for Kairos: the press is made again with a flatter back, chest-level depth, a new bench and clearer mistakes; the skin picture is smaller; skin.ts can play between two frames.
 
 MIT License
 
