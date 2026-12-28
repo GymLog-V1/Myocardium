@@ -1,4 +1,4 @@
-/* Myocardium design system. Porcelain, burgundy and persimmon; hairlines instead of cards.
+/* Kairos design system. Porcelain, burgundy and persimmon; hairlines instead of cards.
    Anton is for workout letters, titles and numbers. Everything else is the system font. */
 @font-face{font-family:"FORM Display";src:url(../fonts/anton.woff2) format("woff2");font-weight:400;font-display:swap}
 :root{
@@ -319,7 +319,7 @@ body.has-timer #toast{bottom:calc(var(--tabh) + env(safe-area-inset-bottom) + 13
  .tabs a,.rail-b{flex-direction:row;justify-content:flex-start;gap:14px;height:48px;width:100%;padding:0 14px;border-radius:12px;font-size:16px;font-weight:600;letter-spacing:0}
  .tabs a.on{background:var(--surface2)}.tabs a.on::before{top:12px;left:0;width:3px;height:24px;border-radius:0 4px 4px 0}
  .tabs a.live::after{position:static;margin:0 0 0 auto}
- .rail{display:block}.rail.brand{font:400 30px/1 var(--disp);padding:0 14px 22px}.rail.gap{flex:1}
+ .rail{display:block}.rail.brand{font:400 34px/1 var(--disp);padding:0 14px 22px}.rail.gap{flex:1}
  .rail-b{display:flex;align-items:center;border:0;background:none;color:var(--mut);cursor:pointer}.rail-b.th{justify-content:space-between}
  .hd>[data-a=settings]{display:none}
  #toast{left:calc(50% + 108px);bottom:28px}body.has-timer #toast{bottom:104px}#timer{left:216px;bottom:24px}
