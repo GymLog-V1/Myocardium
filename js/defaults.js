@@ -41,7 +41,18 @@ const EXERCISES=[
  E('overhead-press','Overhead Barbell Press','shoulders','overhead-press',3,5,8,150,'upper-bar',['overhead barbell press']),
  E('hanging-leg-raise','Hanging Leg Raise','core','hanging-leg-raise',3,10,15,45,'bodyweight',[]),
  E('plank','Plank (seconds)','core','plank',3,30,60,45,'bodyweight',[]),
+ E('db-overhead-triceps','Dumbbell Overhead Triceps Extension','arms','overhead-triceps',3,10,12,60,'iso',[]),
+ E('db-rear-delt-fly','Bent-Over Dumbbell Rear-Delt Fly','shoulders','rear-delt-fly',3,12,15,60,'iso',[]),
+ E('ball-leg-curl','Stability-Ball Leg Curl','hams','leg-curl',3,10,15,60,'bodyweight',[]),
 ];
+// What to do when the equipment is taken: same muscles, different equipment, and never a lift already in that workout. Editable per exercise.
+const BACKUPS={
+ 'back-squat':'leg-press','incline-db-press':'machine-chest-press','chest-supported-row':'seated-cable-row','rdl':'leg-curl','db-lateral-raise':'cable-lateral-raise','triceps-pressdown':'db-overhead-triceps','curl':'hammer-curl','standing-calf':'seated-calf',
+ 'deadlift':'rdl','seated-db-press':'overhead-press','lat-pulldown':'pull-up','leg-curl':'ball-leg-curl','machine-chest-press':'flat-db-press','cable-lateral-raise':'db-lateral-raise','incline-db-curl':'curl','cable-crunch':'hanging-leg-raise',
+ 'leg-press':'lunge','flat-db-press':'machine-chest-press','seated-cable-row':'chest-supported-row','hip-thrust':'rdl','rear-delt-fly':'db-rear-delt-fly','overhead-triceps':'db-overhead-triceps','hammer-curl':'curl','seated-calf':'standing-calf',
+ 'front-squat':'leg-press','lunge':'leg-extension','leg-extension':'lunge','bench-press':'flat-db-press','pull-up':'lat-pulldown','overhead-press':'seated-db-press','hanging-leg-raise':'cable-crunch','plank':'hanging-leg-raise',
+ 'db-overhead-triceps':'triceps-pressdown','db-rear-delt-fly':'rear-delt-fly','ball-leg-curl':'leg-curl',
+};
 const PROGRAM={days:[
  {id:'A',title:'Squat + Incline Bench',slots:['back-squat','incline-db-press','chest-supported-row','rdl','db-lateral-raise','triceps-pressdown','curl','standing-calf']},
  {id:'B',title:'Deadlift + Shoulder Press',slots:['deadlift','seated-db-press','lat-pulldown','leg-curl','machine-chest-press','cable-lateral-raise','incline-db-curl','cable-crunch']},
@@ -109,5 +120,5 @@ const BUYS=[
 ];
 const SETTINGS={currency:'$',budget:null,awake:true,schema:1,units:'kg',theme:'light',weeklyTarget:3,sound:true,vibrate:true,
  targets:{train:{kcal:2400,p:180},rest:{kcal:2250,p:160}},increments:INCREMENTS,mealSplit:{breakfast:.3,lunch:.3,dinner:.3,snacks:.1}};
-window.FORM_DEFAULTS={APP_NAME,EXERCISES,PROGRAM,FOODS,TEMPLATE,SHAKE,SUPPS,BUYS,SETTINGS};
+window.FORM_DEFAULTS={APP_NAME,EXERCISES,BACKUPS,PROGRAM,FOODS,TEMPLATE,SHAKE,SUPPS,BUYS,SETTINGS};
 })();

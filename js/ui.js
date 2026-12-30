@@ -11,6 +11,7 @@ const r1=n=>Math.round(n*10)/10;
 const icon=(ex,size='')=>`<span class="ic ${size} g-${ex.group}">${I.svg(ex.icon)}</span>`;
 const GEAR='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const SWAP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>';
 const DOTS='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
 let route='today',trainTab='plan',foodDate=St.ymd(),progRange=84,progEx='',summaryId=null,foodTab='diary',spendMonth=St.ymd().slice(0,7);
 
@@ -134,7 +135,7 @@ function vToday(){
  else{const exs=planOf(nd);const est=Math.round(exs.reduce((a,e)=>a+e.sets*((+e.rest||60)+45),0)/300)*5;const rest=anyPlan&&!planned;
   const lead=exs.find(e=>isBar(e)&&nextW(e.id)!=null)||exs.find(isBar);const show=moreEx?exs:exs.slice(0,4);
   main=wkHead(nd.id,nd.title,`${exs.length} exercises, about ${est} min`)+(lead?barBlock(nextW(lead.id),lead):'')
-   +`<ul class="plan">${show.map(e=>{const kg=nextW(e.id);return`<li><b>${esc(e.name)}</b><span>${e.sets} × ${e.lo}–${e.hi}</span>${kg!=null?`<em>${U.show(kg)} ${U.label()}</em>`:''}</li>`}).join('')}</ul>${exs.length>4?`<button type="button" class="link quiet" data-a="more-ex" aria-expanded="${moreEx}">${moreEx?'Show fewer':`${exs.length-4} more`}</button>`:''}
+   +`<ul class="plan">${show.map(e=>{const kg=nextW(e.id);return`<li><b>${esc(e.name)}</b><span>${e.sets} × ${e.lo}–${e.hi}</span>${kg!=null?`<em>${U.show(kg)} ${U.label()}</em><small>${esc(St.reason(e.id))}</small>`:''}</li>`}).join('')}</ul>${exs.length>4?`<button type="button" class="link quiet" data-a="more-ex" aria-expanded="${moreEx}">${moreEx?'Show fewer':`${exs.length-4} more`}</button>`:''}
    <button type="button" class="btn big hot wide" data-a="start" data-d="${esc(nd.id)}">Start workout ${esc(nd.id)}</button>${rest?`<p class="fine">No workout planned today. ${esc(nd.id)} stays next until you train.</p>`:''}`}
  const last=S.sessions[0];
  const prog=(()=>{const out=[];for(const s of S.sessions.slice(0,6))for(const it of s.items){if(out.find(o=>o.ex===it.ex))continue;const h=St.history(it.ex);if(h.length<2)continue;const a=St.bestOf(h[h.length-1].it),b=St.bestOf(h[0].it);if(a&&b&&b.w!=null&&a.w!=null)out.push({ex:it.ex,from:a.w,to:b.w})}return out.slice(0,3)})();
@@ -271,6 +272,9 @@ function fillSet(it,j,ex){const s=it.sets[j];if(s.seen)return;s.seen=1; // start
  const pv=s.kind==='work'?prevSets(it)[it.sets.slice(0,j).filter(x=>x.kind==='work').length]:null;
  if(s.w==null&&pv)s.w=pv.w;if(s.r==null)s.r=pv?pv.r:s.kind==='warm'?ex.hi:ex.lo}
 const numW=v=>`style="--n:${Math.max(1,String(v).replace('.','').length+(String(v).includes('.')?.5:0))}"`;
+// the reason under the weight; says so when today's weight is no longer the planned one
+function whyText(it,j){const s=it.sets[j],p=St.planW(it.ex,it.sets.slice(0,j).filter(x=>x.kind==='work').length,S.active.id);
+ return p!=null&&s.w!=null&&Math.abs(s.w-p)>.01?`Planned ${U.show(p)} ${U.label()}. Changed for today.`:St.reason(it.ex,S.active.id)}
 function vActive(){
  const{a,it,i,j}=curSet(),ex=St.exById(it.ex),L=a.items,s=it.sets[j],nx=nextOpen(i),allDone=!L.some(isOpen);
  if(s)fillSet(it,j,ex);
@@ -278,17 +282,19 @@ function vActive(){
  const lp=St.lastPerf(it.ex,a.id),ev=lp&&!it.nb&&!workOf(it).some(x=>x.done)?St.evaluate(lp.it,ex):null;
  const ready=ev&&ev.state==='ready'&&ev.to!==ev.w&&!workOf(it).every(x=>x.w===ev.to);
  const top=`<div class="ft"><button type="button" class="icon-btn bare" data-a="leave" aria-label="Back to Today, workout keeps running">‹</button><button type="button" class="tm-e" data-a="${a.pausedAt?'resume':'pause'}" aria-label="${a.pausedAt?'Resume':'Pause'} workout"><span data-live="elapsed">${mmss(St.sessionDuration(a)/1000)}</span></button><span class="segs" aria-hidden="true">${L.map((x,n)=>`<i class="${x.skipped?'sk':isOpen(x)?'':'f'} ${n===i?'c':''}"></i>`).join('')}</span><button type="button" class="fin" data-a="finish">Finish</button></div>`;
- const sub=it.skipped?'Skipped today.':j<0?'All sets done.':`${setName(it,j)}${s.kind==='work'?` of ${workOf(it).length}. Aim for ${ex.lo} to ${ex.hi}${repUnit(ex)==='sec'?' seconds':' reps'}`:', easy reps'}.${(S.prog[it.ex]||{}).back!=null?` Lighter week, back to ${U.show(S.prog[it.ex].back)} ${U.label()} next time.`:''}`;
+ const sub=it.skipped?'Skipped today.':j<0?'All sets done.':`${setName(it,j)}${s.kind==='work'?` of ${workOf(it).length}. Aim for ${ex.lo} to ${ex.hi}${repUnit(ex)==='sec'?' seconds':' reps'}`:', easy reps'}.`;
+ const bk=it.skipped||it.sets.some(x=>x.done)?null:it.bk||St.backupOf(it.ex); // offered until the first set is logged; after that it's in the options menu
  const big=(f,label,val,unit)=>`<div class="stp"><button type="button" data-a="step" data-f="${f}" data-n="-1" aria-label="Less ${label}">−</button><label ${numW(val===''?'0':val)}><input class="big" type="text" inputmode="${f==='w'?'decimal':'numeric'}" enterkeyhint="done" autocomplete="off" data-f="${f}" data-i="${i}" data-j="${j}" value="${esc(val)}" placeholder="0" aria-label="${label}"><small>${unit}</small></label><button type="button" data-a="step" data-f="${f}" data-n="1" aria-label="More ${label}">+</button></div>`;
  const body=it.skipped?`<p class="lede"><button type="button" class="btn" data-a="unskip" data-i="${i}">Do it after all</button></p>`:`
   ${ready?`<div class="pn"><p>Every set hit ${ex.hi} last time. Try ${U.show(ev.to)} ${U.label()}?</p><div class="pn-a"><button type="button" class="btn sm" data-a="bump" data-to="${ev.to}">Use ${U.show(ev.to)}</button><button type="button" class="btn sm ghost" data-a="nobump">Not today</button></div></div>`:''}
   ${s?`${bar?`<div class="barb" id="barb">${barSVG(s.w)}<p>${esc(load(s.w).text)}</p></div>`:''}
-  <div class="stps">${big('w','weight',U.show(s.w),U.label()+(ex.kind==='bodyweight'?' added':''))}${big('r',repUnit(ex)==='sec'?'seconds':'reps',s.r??'',repUnit(ex))}</div>`:''}
+  <div class="stps"><div>${big('w','weight',U.show(s.w),U.label()+(ex.kind==='bodyweight'?' added':''))}${s.kind==='work'&&!s.done&&!ready?`<p class="why" id="why">${esc(whyText(it,j))}</p>`:''}</div>${big('r',repUnit(ex)==='sec'?'seconds':'reps',s.r??'',repUnit(ex))}</div>`:''}
   <div class="sets">${it.sets.map((x,n)=>{const wk=x.kind==='work',pv=wk?lw[wi++]:null;return`<button type="button" data-a="pickset" data-j="${n}" class="${x.done?'ok':''} ${n===j?'now':''}" ${n===j?'aria-current="step"':''}><span>${setName(it,n)}${x.done?' ✓':''}</span><b>${x.done?`${U.show(x.w)||'0'} × ${x.r}`:n===j?'now':'–'}</b><small>${pv?`last ${U.show(pv.w)||'0'} × ${pv.r}`:wk?(lp?'':'first time'):''}</small></button>`}).join('')}</div>`;
  const pri=a.pausedAt?`<button type="button" class="btn big hot wide" data-a="resume">Resume workout</button>`
   :s&&!it.skipped?(s.done?`<div class="two"><button type="button" class="btn big hot" data-a="saveset">Save ${setName(it,j).toLowerCase()}</button><button type="button" class="btn big ghost" data-a="undoset">Undo</button></div>`:`<button type="button" class="btn big hot wide" data-a="log">Log set${s.kind==='work'&&ex.rest?`, rest ${mmss(ex.rest)}`:''}</button>`)
   :allDone?`<button type="button" class="btn big hot wide" data-a="finish">Finish workout</button>`:`<button type="button" class="btn big hot wide" data-a="goex" data-i="${nx}">Next exercise</button>`;
- return`<div class="now">${top}<div class="exh"><div class="sp"><h1>${esc(ex.name)}</h1><p>${sub}${it.ex!==it.orig?` Swapped for ${esc(St.exById(it.orig).name)}.`:''}</p></div><button type="button" class="icon-btn bare" data-a="exmenu" data-i="${i}" aria-label="Options for ${esc(ex.name)}">${DOTS}</button></div>
+ return`<div class="now">${top}<div class="exh"><div class="sp"><h1>${esc(ex.name)}</h1><p>${sub}${it.ex!==it.orig&&!it.bk?` In place of ${esc(St.exById(it.orig).name)}.`:''}</p></div><button type="button" class="icon-btn bare" data-a="exmenu" data-i="${i}" aria-label="Options for ${esc(ex.name)}">${DOTS}</button></div>
+ ${bk?`<button type="button" class="swp" data-a="swap" data-i="${i}" data-to="${esc(bk)}">${SWAP}<span>${it.bk?'Back to':'Taken? Swap to'} <b>${esc(St.exById(bk).name)}</b></span></button>`:''}
  ${body}<div class="dock">${pri}<div class="nx">${nx>=0?`<button type="button" data-a="goex" data-i="${nx}">Next: ${esc(St.exById(L[nx].ex).name)}</button>`:'<span></span>'}<button type="button" data-a="allex"><b>All exercises</b></button></div></div></div>
  <aside class="side" aria-label="Exercises"><h2>${esc(a.title||'Workout')}</h2>${L.map((x,n)=>{const e=St.exById(x.ex),w=workOf(x);return`<button type="button" class="exrow" data-a="goex" data-i="${n}" ${n===i?'aria-current="true"':''}>${icon(e,'sm')}<span class="sp"><b>${esc(e.name)}</b><span class="fine">${x.skipped?'Skipped':`${w.filter(z=>z.done).length} of ${w.length} sets`}</span></span></button>`}).join('')}</aside>`;
 }
@@ -306,6 +312,7 @@ function setVal(f,v,from){ // apply a new weight (kg) or rep count to the curren
  if(f==='w'){const old=s.w;s.w=v;if(s.kind==='work'&&!s.done)it.sets.slice(j+1).forEach(x=>{if(x.kind==='work'&&!x.done&&(x.w===old||x.w==null))x.w=v});
   const b=$('#barb');if(b&&isBar(ex)){b.innerHTML=barSVG(v,load(old).side)+`<p>${esc(load(v).text)}</p>`}}
  else s.r=v;
+ const why=$('#why');if(why&&f==='w')why.textContent=whyText(it,j);
  const inp=view.querySelector(`.big[data-f=${f}]`);if(inp){if(from!==inp)inp.value=f==='w'?U.show(v):v??'';const t=inp.value||'0';inp.parentElement.style.setProperty('--n',t.replace(/[.,]/g,'').length+(/[.,]/.test(t)?.5:0))}
  St.saveActive();
 }
@@ -466,6 +473,7 @@ function exSheet(exId,dayId,ix){
   <div class="grid4"><div><label class="lbl" for="es">Sets</label><input id="es" inputmode="numeric" value="${ex.sets}"></div><div><label class="lbl" for="el">Min reps</label><input id="el" inputmode="numeric" value="${ex.lo}"></div><div><label class="lbl" for="eh">Max reps</label><input id="eh" inputmode="numeric" value="${ex.hi}"></div><div><label class="lbl" for="er">Rest s</label><input id="er" inputmode="numeric" value="${ex.rest}"></div></div>
   <div class="grid2"><div><label class="lbl" for="en">Name</label><input id="en" value="${esc(ex.name)}"></div><div><label class="lbl" for="ei">Increase (${U.label()})</label><input id="ei" inputmode="decimal" value="${esc(U.show(St.incFor(ex)))}"></div></div>
   <div class="grid2"><div><label class="lbl" for="ew">Working weight (${U.label()})</label><input id="ew" inputmode="decimal" value="${esc(U.show(pr.ww))}" placeholder="not set"></div></div>
+  <label class="lbl" for="eb">Backup, for when it's taken</label><select id="eb"><option value="">None</option>${[['Same muscle group',same],['Other',other]].map(([l,g])=>`<optgroup label="${l}">${g.map(e=>`<option value="${esc(e.id)}" ${e.id===ex.backup?'selected':''}>${esc(e.name)}</option>`).join('')}</optgroup>`).join('')}</select>
   <div class="row2"><button type="button" class="btn pri" data-save>Save changes</button></div>
   ${slotKey?`<h3 class="sub-h">Substitute in Workout ${esc(dayId)}</h3><p class="fine">History stays with each exercise, so swapping never erases records.${exId!==orig?` Currently replacing <b>${esc(St.exById(orig).name)}</b>.`:''}</p>
    <select id="sub" aria-label="Substitute exercise"><option value="">Choose a replacement…</option><optgroup label="Same muscle group">${same.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</optgroup><optgroup label="Other">${other.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</optgroup></select>
@@ -474,7 +482,7 @@ function exSheet(exId,dayId,ix){
   sh.querySelector('[data-save]').onclick=async()=>{const int=(v,a,b)=>{const n=Math.round(St.num(v));return Number.isFinite(n)?Math.min(b,Math.max(a,n)):null};
    const sets=int(sh.querySelector('#es').value,1,10),lo=int(sh.querySelector('#el').value,1,100),hi=int(sh.querySelector('#eh').value,1,100),rest=int(sh.querySelector('#er').value,0,900);
    if(sets==null||lo==null||hi==null||rest==null||hi<lo){toast('Check sets, reps (min ≤ max) and rest');return}
-   const inc=U.parse(sh.querySelector('#ei').value);S.exOverrides[exId]=Object.assign({},S.exOverrides[exId]||{},{sets,lo,hi,rest,name:sh.querySelector('#en').value.trim().slice(0,60)||ex.name},inc!=null?{inc}:{});
+   const inc=U.parse(sh.querySelector('#ei').value);S.exOverrides[exId]=Object.assign({},S.exOverrides[exId]||{},{sets,lo,hi,rest,name:sh.querySelector('#en').value.trim().slice(0,60)||ex.name,backup:sh.querySelector('#eb').value},inc!=null?{inc}:{});
    const ww=sh.querySelector('#ew').value.trim();S.prog[exId]=Object.assign({},S.prog[exId]||{},{ww:ww?U.parse(ww):null});
    await St.kv('exOverrides',S.exOverrides);await St.kv('prog',S.prog);closeSheet();render();toast('Exercise saved')};
   const sb=sh.querySelector('[data-sub]');if(sb)sb.onclick=async()=>{const v=sh.querySelector('#sub').value;if(!v){sh.querySelector('#sub').focus();return}S.program.subs=Object.assign({},S.program.subs||{});if(v===orig)delete S.program.subs[slotKey];else S.program.subs[slotKey]=v;await St.kv('program',S.program);closeSheet();render();toast('Swapped. The original keeps its history.')};
@@ -482,20 +490,19 @@ function exSheet(exId,dayId,ix){
  });
 }
 function exMenu(i){
- const it=S.active.items[i],ex=St.exById(it.ex);
+ const it=S.active.items[i],ex=St.exById(it.ex),bk=isOpen(it)?it.bk||St.backupOf(it.ex):null;
  const same=St.pickable().filter(e=>e.id!==it.ex&&e.group===ex.group),other=St.pickable().filter(e=>e.id!==it.ex&&e.group!==ex.group);
- sheet(esc(ex.name),`<div class="menu">${IN3D[ex.id]?`<button type="button" data-3d="${esc(ex.id)}">See it in 3D</button>`:''}<button type="button" data-m="up" ${i===0?'disabled':''}>Move up</button><button type="button" data-m="down" ${i===S.active.items.length-1?'disabled':''}>Move down</button><button type="button" data-m="skip">${it.skipped?'Un-skip':'Skip today'}</button><button type="button" data-m="hist">History & settings</button><button type="button" data-m="addset">Add a set</button><button type="button" data-m="addwarm">Add a warm-up</button><button type="button" data-m="rmset" ${it.sets.length<2?'disabled':''}>Remove last set</button><button type="button" data-m="rest">Start rest ${mmss(ex.rest)}</button></div>
+ sheet(esc(ex.name),`<div class="menu">${bk?`<button type="button" data-m="swap">${it.bk?'Back to':'Swap to'} ${esc(St.exById(bk).name)}</button>`:''}${IN3D[ex.id]?`<button type="button" data-3d="${esc(ex.id)}">See it in 3D</button>`:''}<button type="button" data-m="up" ${i===0?'disabled':''}>Move up</button><button type="button" data-m="down" ${i===S.active.items.length-1?'disabled':''}>Move down</button><button type="button" data-m="skip">${it.skipped?'Un-skip':'Skip today'}</button><button type="button" data-m="hist">History & settings</button><button type="button" data-m="addset">Add a set</button><button type="button" data-m="addwarm">Add a warm-up</button><button type="button" data-m="rmset" ${it.sets.length<2?'disabled':''}>Remove last set</button><button type="button" data-m="rest">Start rest ${mmss(ex.rest)}</button></div>
   <h3 class="sub-h">Substitute for this session</h3><select id="sub" aria-label="Substitute exercise"><option value="">Choose…</option><optgroup label="Same muscle group">${same.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</optgroup><optgroup label="Other">${other.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</optgroup></select><div class="row2"><button type="button" class="btn" data-m="sub">Swap</button></div>`,sh=>{
   sh.addEventListener('click',async e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m,L=S.active.items;
    if(m==='up'&&i>0)[L[i-1],L[i]]=[L[i],L[i-1]];
    if(m==='down'&&i<L.length-1)[L[i+1],L[i]]=[L[i],L[i+1]];
    if(m==='skip')it.skipped=!it.skipped;
    if(m==='hist'){exSheet(it.ex);return}
+   if(m==='swap'){closeSheet();return act('swap',{dataset:{i,to:bk}})}
    if(/^(addset|addwarm|rmset|rest)$/.test(m)){closeSheet();return act(m,{dataset:{i,s:ex.rest}})}
    S.active.sel=null;S.active.cur=it.id;if(m==='skip'&&it.skipped){const n=nextOpen(i);if(n>=0)S.active.cur=L[n].id}
-   if(m==='sub'){const v=sh.querySelector('#sub').value;if(!v)return;const nx=St.exById(v);const pr=S.prog[v]||{};const lp=St.lastPerf(v);const lw=lp?St.workSets(lp.it):[];
-    if(it.sets.some(s=>s.done)&&!await confirmSheet('Swap this exercise?','Sets you already ticked for it will be cleared from this session.','Swap',true))return;
-    Object.assign(it,{ex:v,sub:v!==it.orig,skipped:false,sets:Array.from({length:nx.sets},(_,j)=>({id:St.uid('s'),kind:'work',w:pr.ww!=null?pr.ww:(lw[j]||lw[lw.length-1]||{}).w??null,r:null,done:false}))})}
+   if(m==='sub'){const v=sh.querySelector('#sub').value;if(!v)return;closeSheet();return act('swap',{dataset:{i,to:v}})}
    St.saveActive(true);closeSheet();render()});
  });
 }
@@ -634,6 +641,8 @@ async function act(a,b){
  case'session':return sessionSheet(b.dataset.id);
  case'exsheet':return exSheet(b.dataset.ex,b.dataset.day,b.dataset.ix!=null?+b.dataset.ix:undefined);
  case'exmenu':return exMenu(i);
+ case'swap':{const was=St.clone(S.active),id=was.id,to=b.dataset.to,back=S.active.items[i].bk===to;St.swapEx(i,to);buzz();St.saveActive(true);render();scrollTo(0,0);
+  return toast(`${back?'Back to':'Swapped to'} ${St.exById(to).name}`,()=>{if(!S.active||S.active.id!==id)return;S.active.items=was.items;S.active.cur=was.items[i].id;S.active.sel=null;St.saveActive(true);render()})}
  case'unskip':S.active.items[i].skipped=false;St.saveActive(true);return render();
  case'more-ex':moreEx=!moreEx;return render();
  case'leave':return go('today');
