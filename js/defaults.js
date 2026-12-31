@@ -76,13 +76,18 @@ const FREE=[
  {id:'H',title:'Full Body, No Equipment',need:'Only floor space. Nothing here trains your back directly, because that needs something to pull on.',slots:['push-up','reverse-lunge','pike-push-up','single-leg-bridge','plank','mountain-climber','burpee']},
  {id:'P',title:'Pull-Up Bar + Bodyweight',need:'A pull-up bar, a low bar, parallel bars and a bench. Many outdoor workout parks have them all.',slots:['pull-up','decline-push-up','split-squat','inverted-row','dip','single-leg-calf','hanging-leg-raise']},
 ];
-// What to do when the equipment is taken: same muscles, different equipment, and never a lift already in that workout. Editable per exercise.
+// What to do when the equipment is taken: same muscles, different equipment, best match first. The first one not already in the workout is offered. Moves that need nothing have no entry.
 const BACKUPS={
- 'back-squat':'leg-press','incline-db-press':'machine-chest-press','chest-supported-row':'seated-cable-row','rdl':'leg-curl','db-lateral-raise':'cable-lateral-raise','triceps-pressdown':'db-overhead-triceps','curl':'hammer-curl','standing-calf':'seated-calf',
- 'deadlift':'rdl','seated-db-press':'overhead-press','lat-pulldown':'pull-up','leg-curl':'slider-leg-curl','machine-chest-press':'flat-db-press','cable-lateral-raise':'db-lateral-raise','incline-db-curl':'curl','cable-crunch':'hanging-leg-raise',
- 'leg-press':'lunge','flat-db-press':'machine-chest-press','seated-cable-row':'chest-supported-row','hip-thrust':'rdl','rear-delt-fly':'db-rear-delt-fly','overhead-triceps':'db-overhead-triceps','hammer-curl':'curl','seated-calf':'standing-calf',
- 'front-squat':'leg-press','lunge':'leg-extension','leg-extension':'lunge','bench-press':'flat-db-press','pull-up':'lat-pulldown','overhead-press':'seated-db-press','hanging-leg-raise':'cable-crunch','plank':'hollow-hold',
- 'db-overhead-triceps':'triceps-pressdown','db-rear-delt-fly':'rear-delt-fly',
+ 'back-squat':'leg-press front-squat lunge','front-squat':'leg-press lunge split-squat','leg-press':'lunge leg-extension split-squat','lunge':'split-squat leg-extension',
+ 'leg-extension':'lunge split-squat','hip-thrust':'single-leg-bridge rdl','deadlift':'rdl hip-thrust','rdl':'leg-curl slider-leg-curl',
+ 'leg-curl':'slider-leg-curl rdl','incline-db-press':'machine-chest-press push-up','flat-db-press':'machine-chest-press push-up','machine-chest-press':'flat-db-press push-up',
+ 'bench-press':'flat-db-press machine-chest-press push-up','dip':'machine-chest-press diamond-push-up push-up','seated-db-press':'overhead-press pike-push-up','overhead-press':'seated-db-press pike-push-up',
+ 'chest-supported-row':'seated-cable-row inverted-row','seated-cable-row':'chest-supported-row inverted-row','inverted-row':'seated-cable-row chest-supported-row','lat-pulldown':'pull-up chin-up',
+ 'pull-up':'lat-pulldown inverted-row','chin-up':'lat-pulldown inverted-row','db-lateral-raise':'cable-lateral-raise','cable-lateral-raise':'db-lateral-raise',
+ 'rear-delt-fly':'db-rear-delt-fly','db-rear-delt-fly':'rear-delt-fly','triceps-pressdown':'db-overhead-triceps diamond-push-up','overhead-triceps':'db-overhead-triceps diamond-push-up',
+ 'db-overhead-triceps':'triceps-pressdown diamond-push-up','curl':'hammer-curl incline-db-curl','incline-db-curl':'curl hammer-curl','hammer-curl':'curl incline-db-curl',
+ 'standing-calf':'seated-calf single-leg-calf','seated-calf':'standing-calf single-leg-calf','cable-crunch':'hanging-leg-raise sit-up','hanging-leg-raise':'cable-crunch sit-up',
+ 'split-squat':'lunge reverse-lunge',
 };
 const PROGRAM={days:[
  {id:'A',title:'Squat + Incline Bench',slots:['back-squat','incline-db-press','chest-supported-row','rdl','db-lateral-raise','triceps-pressdown','curl','standing-calf']},

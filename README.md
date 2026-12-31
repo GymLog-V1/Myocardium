@@ -25,6 +25,7 @@ Data saved by the earlier version of this app (`gymlog-v1` in localStorage) is i
 - `js/defaults.js`: app name, exercise library, A/B/C plan, bodyweight moves and the two no-gym workouts (H and P, outside the A/B/C order), food estimates, default settings
 - `js/store.js`: storage, migration, progression and nutrition logic
 - `js/muscles.js`: which muscles each lift trains, and the recovery estimate behind the Body tab
+- `js/plans.js`: the five ready plans, and the rule that suggests one from height, weight, goal, place, experience and sore joints
 - `body/`: still pictures of the body (one per colour) and `parts.png`, which marks where each muscle is, so the map shows at once and offline
 - `js/ui.js`: screens, sheets, rest timer and charts
 - `sw.js`: offline cache. Bump `CACHE` on every deploy.
@@ -35,5 +36,7 @@ The plate drawing assumes a 20 kg bar with standard kg plates, or a 45 lb bar wh
 Supplements, spending and settings are stored with the rest of the data on the device and are included in backups. Whey use is read from the food diary. Protein cost is worked out from the amount bought and the food library's raw values. Reference values for beef, pork, chicken thigh and raw salmon come from USDA FoodData Central.
 
 Muscle recovery is an estimate from logged sets and time, not a measurement: a lift's main muscles count as recovering for 24 hours and nearly ready until 48, and its helper muscles as nearly ready for 24. The roles in `js/muscles.js` must match `3d/src/exercises.js`.
+
+Plan suggestions use adult BMI ranges (under 18.5, and 30 or more) as one input among several. BMI can't tell muscle from fat, so the app shows its reason, lets the person pick any plan, and never gives medical advice.
 
 Food values are rough estimates, and calorie and protein targets are editable starting points rather than medical advice.

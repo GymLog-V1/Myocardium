@@ -38,7 +38,7 @@ const kv=(id,value)=>DB.put('kv',{id,value});
 function exById(id){
  const base=D.EXERCISES.find(e=>e.id===id)||S.customEx.find(e=>e.id===id);
  if(!base)return{id,name:'Unknown exercise',group:'core',icon:'generic',sets:3,lo:8,hi:12,rest:90,kind:'iso'};
- return Object.assign({backup:D.BACKUPS[id]||''},base,S.exOverrides[id]||{});
+ return Object.assign({backup:(D.BACKUPS[id]||'').split(' ')[0]},base,S.exOverrides[id]||{});
 }
 const allExercises=()=>[...D.EXERCISES,...S.customEx].map(e=>exById(e.id));
 const pickable=()=>allExercises().filter(e=>!e.archived&&!/shrug/i.test(e.name)); // never offer shrugs
@@ -124,8 +124,9 @@ const U={
 
 /* ---------- training logic ---------- */
 const finished=()=>S.sessions;
-function nextDay(){
- const days=S.program.days;const last=S.sessions.find(s=>days.some(d=>d.id===s.day));
+const planId=()=>S.program.plan||'gym'; // logs from before plans existed belong to the gym plan
+function nextDay(){ // each plan keeps its own place in A, B, C
+ const days=S.program.days,pl=planId();const last=S.sessions.find(s=>(s.plan||'gym')===pl&&days.some(d=>d.id===s.day));
  if(!last)return days[0];const i=days.findIndex(d=>d.id===last.day);return days[(i+1)%days.length];
 }
 function lastPerf(exId,skipId){ // most recent finished session item for this exact exercise
@@ -183,9 +184,10 @@ function reason(exId,skipId){
 }
 
 /* ---------- backup exercise: swap in the planned alternative when the equipment is taken ---------- */
-function backupOf(exId){const id=exById(exId).backup;if(!id||id===exId||!pickable().some(e=>e.id===id))return null;
- if(S.active&&D.FREE.some(d=>d.id===S.active.day)&&exById(id).kind!=='bodyweight')return null; // no gym today, so no machines
- return S.active&&S.active.items.some(x=>x.ex===id)?null:id} // already in this workout: not a useful backup today
+// The chosen backup first, then the next best ones, skipping anything already in this workout and, without a gym, anything that needs one.
+function backupOf(exId){const own=exById(exId).backup;if(!own)return null;const a=S.active,here=a?a.items.map(x=>x.ex):[],ok=pickable();
+ const noGym=a&&(D.FREE.some(d=>d.id===a.day)||a.plan==='home');
+ return[own,...(D.BACKUPS[exId]||'').split(' ')].find(id=>id!==exId&&!here.includes(id)&&ok.some(e=>e.id===id&&(!noGym||e.kind==='bodyweight')))||null}
 // Swap item i for another exercise in this workout only. Finished sets stay with the exercise they were done on; only the sets still to do move over.
 function swapEx(i,exId){
  const L=S.active.items,it=L[i],from=it.ex,left=it.sets.filter(x=>x.kind==='work'&&!x.done).length,kept=it.sets.filter(x=>x.done);
@@ -198,7 +200,7 @@ function swapEx(i,exId){
 }
 function startSession(dayId,date){
  const d=dayById(dayId);if(!d)return null;
- const s={id:uid('w'),day:d.id,title:d.title,date:date||ymd(),startedAt:Date.now(),pausedMs:0,pausedAt:null,finishedAt:null,note:'',
+ const s={id:uid('w'),day:d.id,plan:S.program.days.includes(d)?planId():undefined,title:d.title,date:date||ymd(),startedAt:Date.now(),pausedMs:0,pausedAt:null,finishedAt:null,note:'',
   items:d.slots.map((slot,ix)=>{const subId=(S.program.subs||{})[d.id+':'+ix];const id=subId||slot;return{id:uid('i'),ex:id,orig:slot,sub:!!subId,sets:freshSets(id,exById(id).sets)}})};
  S.active=s;saveActive(true);return s;
 }
@@ -341,7 +343,7 @@ async function restore(b){ // replaces everything with the backup's contents
 }
 async function resetAll(){for(const s of STORES)await DB.clear(s);await load()}
 
-window.FORM_STORE={S,DB,kv,U,uid,ymd,pd,num,clone,exById,allExercises,pickable,incFor,load,nextDay,lastPerf,history,workSets,bestOf,e1rm,evaluate,dayById,isFree,topReps,
+window.FORM_STORE={S,DB,kv,U,uid,ymd,pd,num,clone,exById,allExercises,pickable,incFor,load,planId,nextDay,lastPerf,history,workSets,bestOf,e1rm,evaluate,dayById,isFree,topReps,
  planW,reason,backupOf,swapEx,startSession,saveActive,finishSession,decideRec,sessionVolume,sessionSets,sessionDuration,weekStart,weekSessions,
  foodById,macros,dayEntries,dayTotals,dayType,targetsFor,addEntry,delEntry,entryFrom,logMeal,suppById,tookOn,suppLeft,suppPace,toggleSupp,saveSupps,setStock,buyKind,buyFacts,saveBuy,delBuy,monthBuys,proteinPrices,backupDue,DAY,exportData,validateBackup,restore,resetAll,matchEx};
 })();

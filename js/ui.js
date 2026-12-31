@@ -1,6 +1,6 @@
 /* Kairos — UI: rendering, interactions, charts, sheets, timer. */
 (function(){
-const St=window.FORM_STORE,{S,U}=St,D=window.FORM_DEFAULTS,I=window.FORM_ICONS,M=window.FORM_MUSCLES;
+const St=window.FORM_STORE,{S,U}=St,D=window.FORM_DEFAULTS,I=window.FORM_ICONS,M=window.FORM_MUSCLES,P=window.FORM_PLANS;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const view=$('#view');
@@ -312,6 +312,7 @@ function budgetSheet(){sheet('Monthly budget',`<div class="grid2"><div><label cl
 function vTrain(){
  if(summaryId)return vSummary();
  if(S.active)return vActive();
+ if(trainTab==='plans')return vPlans();
  const seg=`<div class="seg" role="tablist">${[['plan','Plan'],['free','Bodyweight'],['history','History']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${trainTab===k}" data-a="ttab" data-k="${k}">${l}</button>`).join('')}</div>`;
  let h=`<h1 class="title">Train</h1>${seg}`;
  if(trainTab==='history'){
@@ -325,8 +326,9 @@ function vTrain(){
   h+=`<dl class="stats"><div><dt>Workouts</dt><dd>${list.length}</dd></div><div><dt>Usual time</dt><dd>${mins}<small>min</small></dd></div><div><dt>Volume</dt><dd>${Math.round(+U.show(list.reduce((a,s)=>a+St.sessionVolume(s),0))||0).toLocaleString()}<small>${U.label()}</small></dd></div></dl></section>`;
   return h+`<section class="panel flat">${list.map(s=>`<button type="button" class="li btnrow" data-a="session" data-id="${esc(s.id)}"><span class="letter-b">${esc(s.day)}</span><div class="sp"><b>${esc(s.title||'Workout '+s.day)}</b><p class="fine">${fmtDate(s.date)} · ${St.sessionSets(s)} sets · ${dur(St.sessionDuration(s))}${s.migrated?' · imported':''}</p></div><span class="chev">›</span></button>`).join('')}</section></div>`}
  if(trainTab==='free')return h+vFree();
- const nd=St.nextDay();
- h+=`<section class="panel first"><div class="ph"><h2>Plan your week</h2><span class="num-l">${weekModel().count}<small>/${S.settings.weeklyTarget}</small></span></div>${weekStrip(true)}<p class="fine">Tap days you expect to train. Workouts run A, B, C in order, so none gets skipped.</p><button type="button" class="btn ask" data-a="ask" data-k="train">Ask AI about my plan</button></section>`;
+ const nd=St.nextDay(),me=P.profile(),pick=me&&P.suggest(me),cur=P.current();
+ h+=`<button type="button" class="li btnrow mine" data-a="plans"><div class="sp"><p class="fine">Your plan</p><b>${esc(cur.name)}</b><p class="fine">${!pick?'See all 5 plans and which one suits you':pick.id===cur.id?'The best match for your profile':`Suggested for you: ${esc(P.byId(pick.id).name)}`}</p></div><span class="link">Change</span></button>
+ <section class="panel"><div class="ph"><h2>Plan your week</h2><span class="num-l">${weekModel().count}<small>/${S.settings.weeklyTarget}</small></span></div>${weekStrip(true)}<p class="fine">Tap days you expect to train. Workouts run A, B, C in order, so none gets skipped.</p><button type="button" class="btn ask" data-a="ask" data-k="train">Ask AI about my plan</button></section>`;
  h+='<div class="cols3">'+S.program.days.map((d,di)=>{const exs=d.slots.map((id,ix)=>({ex:St.exById((S.program.subs||{})[d.id+':'+ix]||id),ix,sub:!!(S.program.subs||{})[d.id+':'+ix],orig:id}));
   return`<section class="wk-card ${d.id===nd.id?'next':''}"><div class="wk-hd"><span class="wk-l" aria-hidden="true">${esc(d.id)}</span><div class="sp"><h2>${esc(d.title)}</h2>${d.id===nd.id?'<p class="fine">Next up</p>':''}</div></div>
   <ol class="exlist">${exs.map(({ex,ix,sub,orig})=>`<li><button type="button" class="exrow" data-a="exsheet" data-ex="${esc(ex.id)}" data-day="${esc(d.id)}" data-ix="${ix}">${icon(ex,'sm')}<span class="sp"><b>${esc(ex.name)}</b><span class="fine">${ex.sets} × ${ex.lo}–${ex.hi} · rest ${mmss(ex.rest)}${sub?' · swapped for '+esc(St.exById(orig).name):''}</span></span><span class="chev">›</span></button></li>`).join('')}</ol>
@@ -343,6 +345,49 @@ function vFree(){
   <ol class="exlist">${exs.map((ex,ix)=>`<li>${exRow(ex,`data-day="${d.id}" data-ix="${ix}"`,` · rest ${mmss(ex.rest)}${ex.id!==d.slots[ix]?' · swapped for '+esc(St.exById(d.slots[ix]).name):''}`)}</li>`).join('')}</ol>
   <button type="button" class="btn wide" data-a="start" data-d="${d.id}">Start ${d.id}</button></section>`}).join('')}</div>
  <section class="wk-card"><h2 class="free-h">All bodyweight moves</h2><p class="fine">Tap one for how to do it. You can also swap any of them into A, B or C.</p><div class="cols2">${FREESETS.map(([n])=>`<div><h3 class="sub-h">${n}</h3>${all.filter(e=>freeSet(e)===n).map(e=>exRow(e)).join('')}</div>`).join('')}</div></section>`;
+}
+/* ---------- choose a plan ---------- */
+const named=(list,k)=>(list.find(x=>x[0]===k)||['',''])[1];
+function vPlans(){
+ const me=P.profile(),pick=me&&P.suggest(me),cur=P.current(),order=pick?[pick.id,pick.also].filter(Boolean):[];
+ const list=[...order.map(P.byId),...P.PLANS.filter(p=>!order.includes(p.id))];
+ return`<div class="hd food"><button type="button" class="icon-btn bare" data-a="ttab" data-k="plan" aria-label="Back to Train">‹</button><h2>Choose your plan</h2></div>
+ ${me?`<div class="me"><p class="kpi">${me.bmi.toFixed(1)}<small>BMI</small></p><p class="fine">${[named(P.GOALS,me.goal),named(P.PLACES,me.place),me.level==='new'?'New to lifting':me.level==='some'?'Some experience':'Over a year of lifting',me.joints?'Sore knees or hips':''].filter(Boolean).join(', ')}</p><button type="button" class="link" data-a="profile">Edit</button></div>`
+  :`<div class="note"><p>Add your height, weight and goal to see which plan suits you. It stays on this device.</p><div class="note-a first"><button type="button" class="btn pri" data-a="profile">Add my details</button></div></div>`}
+ <div class="picks">${list.map(p=>{const n=P.makeup(p),best=pick&&p.id===pick.id;return`<section class="pick ${best?'best':''}">
+  ${best||p.id===cur.id||pick&&p.id===pick.also?`<p class="tags">${best?'<span class="hotp">Best match for you</span>':pick&&p.id===pick.also?'<span>Also fits</span>':''}${p.id===cur.id?'<span>Your plan now</span>':''}</p>`:''}
+  <h2>${esc(p.name)}</h2><p class="${best?'lede':'fine'}">${esc(best?pick.why:p.line)}</p>
+  <div class="mk" aria-hidden="true">${n.map((v,i)=>v?`<i class="m${i}" style="flex:${v}"></i>`:'').join('')}</div><p class="fine mkt">${n.map((v,i)=>v?`<span class="m${i}">${v} ${P.TYPES[i]}</span>`:'').join('')}</p>
+  <ol class="pdays">${p.days.map(d=>`<li><b aria-hidden="true">${d.id}</b>${esc(d.title)}</li>`).join('')}</ol>
+  <button type="button" class="btn ${best&&p.id!==cur.id?'hot':''} wide" data-a="plan-see" data-k="${p.id}">See the exercises</button></section>`}).join('')}</div>
+ <p class="fine pad">BMI is a rough guide for adults and can't tell muscle from fat, so it only shifts the suggestion when it is under 18.5, or 30 and over. You can pick any plan. If you are pregnant, injured or have a health condition, check with a doctor first.</p>`;
+}
+function planSheet(id){
+ const p=P.byId(id),me=P.profile(),now=p.id===P.current().id;let easy=P.isEasier(p)||!now&&!!p.easier&&!!me&&P.gentle(me);
+ const days=()=>{const s=P.swapsFor(p,easy);return p.days.map(d=>{const exs=d.slots.map((x,ix)=>St.exById(s[d.id+':'+ix]||x));return`<h3 class="sub-h">${d.id}. ${esc(d.title)}</h3><p class="fine">${exs.length} exercises, about ${estMin(exs)} min</p>${exs.map((e,ix)=>`<div class="li">${icon(e,'sm')}<div class="sp"><b>${esc(e.name)}</b><p class="fine">${e.sets} × ${e.lo}–${e.hi}${e.id!==d.slots[ix]?' · instead of '+esc(St.exById(d.slots[ix]).name):''}</p></div></div>`).join('')}`}).join('')};
+ sheet(esc(p.name),`<p class="lede">${esc(p.line)}</p><p class="fine">You need: ${esc(p.need)}</p>${p.easier?`<label class="toggle sw">Use easier versions of the hard moves<input type="checkbox" role="switch" id="pe" ${easy?'checked':''}></label>`:''}
+  <div id="pd">${days()}</div><div class="use">${now&&!p.easier?'<p class="fine">This is your plan now.</p>':`<button type="button" class="btn big hot wide" data-use>${now?'Save':'Use this plan'}</button>`}</div>`,sh=>{
+  const t=sh.querySelector('#pe'),u=sh.querySelector('[data-use]');if(t)t.onchange=()=>{easy=t.checked;sh.querySelector('#pd').innerHTML=days()};
+  if(u)u.onclick=async()=>{u.disabled=true;const undo=await P.use(id,easy);trainTab='plan';moreEx=false;closeSheet();render();scrollTo(0,0);toast(now?'Plan saved':`${p.name} is your plan. Logs are kept.`,async()=>{await undo();render()})}});
+}
+function profileSheet(){
+ const p={...(S.settings.profile||{})},lb=U.label()==='lb',last=S.weights[0],inch=p.cm?Math.round(p.cm/2.54):null;
+ const seg=(k,opts,label)=>`<p class="lbl">${label}</p><div class="seg small" role="radiogroup" aria-label="${label}">${opts.map(([a,l])=>`<button type="button" role="radio" aria-checked="${p[k]===a}" data-${k}="${a}">${l}</button>`).join('')}</div>`;
+ sheet('About you',`<div class="${lb?'grid3':'grid2'}">${lb?`<div><label class="lbl" for="hf">Height (ft)</label><input id="hf" inputmode="numeric" value="${inch?Math.floor(inch/12):''}"></div><div><label class="lbl" for="hi">Inches</label><input id="hi" inputmode="numeric" value="${inch?inch%12:''}"></div>`:`<div><label class="lbl" for="hc">Height (cm)</label><input id="hc" inputmode="decimal" value="${p.cm||''}"></div>`}<div><label class="lbl" for="hw">Weight (${U.label()})</label><input id="hw" inputmode="decimal" value="${last?esc(U.show(last.kg)):''}"></div></div>
+  ${seg('goal',P.GOALS,'What you want most')}${seg('place',P.PLACES,'Where you train')}${seg('level',P.LEVELS,'Lifting experience')}
+  <label class="toggle"><input type="checkbox" id="hj" ${p.joints?'checked':''}> Sore knees or hips</label>
+  <p class="fine">This stays on your device. A new weight is also added to your weight log.</p>
+  <div class="row2"><button type="button" class="btn pri" data-ok>See my match</button></div>`,sh=>{
+  const q=s=>sh.querySelector(s),v=s=>St.num(q(s).value);
+  sh.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+   for(const k of ['goal','place','level'])if(b.dataset[k]){p[k]=b.dataset[k];sh.querySelectorAll(`[data-${k}]`).forEach(y=>y.setAttribute('aria-checked',y===b))}
+   if('ok' in b.dataset){const same=lb&&inch!=null&&(v('#hf')||0)*12+(v('#hi')||0)===inch,cm=lb?(same?p.cm:((v('#hf')||0)*12+(v('#hi')||0))*2.54):v('#hc');
+    if(!(cm>=120&&cm<=230)){toast('Check your height');return q(lb?'#hf':'#hc').focus()}
+    const raw=q('#hw').value.trim(),kg=last&&raw===U.show(last.kg)?last.kg:U.parse(raw);if(kg==null||kg<30||kg>300){toast('Check your weight');return q('#hw').focus()}
+    const miss=['goal','place','level'].find(k=>!p[k]);if(miss){toast({goal:'Pick what you want most',place:'Pick where you train',level:'Pick your experience'}[miss]);return q(`[data-${miss}]`).focus()}
+    b.disabled=true;p.cm=Math.round(cm*10)/10;p.joints=q('#hj').checked;S.settings.profile=p;await St.kv('settings',S.settings);
+    if(!last||kg!==last.kg){const w={id:St.uid('bw'),date:St.ymd(),kg,note:''};await St.DB.put('weights',w);S.weights.unshift(w);S.weights.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)}
+    trainTab='plans';closeSheet();render();scrollTo(0,0)}})});
 }
 /* ---------- active workout: one set at a time ---------- */
 const workOf=it=>it.sets.filter(s=>s.kind==='work'),isOpen=it=>!it.skipped&&workOf(it).some(s=>!s.done);
@@ -725,6 +770,7 @@ async function act(a,b){
  case'backup':return backup();case'backup-later':S.settings.backupSnooze=Date.now()+7*St.DAY;await St.kv('settings',S.settings);return render();case'go-progress':return go('progress');
  case'weigh':return weighSheet();
  case'start':{if(S.active){go('train');return}unlockAudio();St.startSession(b.dataset.d);summaryId=null;go('train');window.scrollTo(0,0);return}
+ case'plans':trainTab='plans';render();return scrollTo(0,0);case'plan-see':return planSheet(b.dataset.k);case'profile':return profileSheet();
  case'go-free':trainTab='free';return go('train');case'ttab':trainTab=b.dataset.k;histMonth=St.ymd().slice(0,7);return render();
  case'hmon':{const d=St.pd(histMonth+'-01');d.setMonth(d.getMonth()+(+b.dataset.n));histMonth=St.ymd(d).slice(0,7);return render()}
  case'btab':bodyTab=b.dataset.k;return render();case'liftset':liftSet=b.dataset.k;return render();case'muscle':return muscleSheet(b.dataset.k);
