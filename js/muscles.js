@@ -17,7 +17,7 @@ const GROUPS=[
  ['triceps','Triceps',['triceps_brachii_long_head','triceps_brachii_lateral_head']],
  ['abs','Abs',['rectus_abdominis','external_oblique']],
 ].map(([id,name,parts])=>({id,name,parts}));
-const R=(main,help='')=>({main:main.split(' '),help:help?help.split(' '):[]});
+const R=(main,help='')=>({main:main?main.split(' '):[],help:help?help.split(' '):[]});
 const ROLES={
  'back-squat':R('quads glutes','hams calves'),'deadlift':R('quads glutes hams'),'rdl':R('glutes hams'),'leg-press':R('quads glutes','hams'),'leg-curl':R('hams','calves'),'hip-thrust':R('glutes','quads hams'),'standing-calf':R('calves'),'seated-calf':R('calves'),
  'incline-db-press':R('chest front','triceps'),'flat-db-press':R('chest','front triceps'),'machine-chest-press':R('chest','front triceps'),
@@ -28,6 +28,11 @@ const ROLES={
  'front-squat':R('quads glutes','hams calves'),'lunge':R('quads glutes','hams calves'),'leg-extension':R('quads'),'ball-leg-curl':R('hams','calves'),
  'bench-press':R('chest','front triceps'),'pull-up':R('back','rear biceps'),'overhead-press':R('front side','triceps'),
  'db-overhead-triceps':R('triceps'),'db-rear-delt-fly':R('rear','back side'),'hanging-leg-raise':R('abs'),'plank':R('abs'),
+ // Bodyweight. Burpees and mountain climbers are mostly conditioning, so they only count as helping.
+ 'push-up':R('chest','front triceps'),'incline-push-up':R('chest','front triceps'),'decline-push-up':R('chest','front triceps'),'diamond-push-up':R('triceps chest','front'),'dip':R('chest triceps','front'),'pike-push-up':R('front','triceps side chest'),
+ 'chin-up':R('back','rear biceps'),'inverted-row':R('back','rear biceps'),
+ 'air-squat':R('quads glutes','hams calves'),'reverse-lunge':R('quads glutes','hams calves'),'split-squat':R('quads glutes','hams calves'),'jump-squat':R('quads glutes','hams calves'),'single-leg-bridge':R('glutes','quads hams'),'slider-leg-curl':R('hams','glutes calves'),'single-leg-calf':R('calves'),
+ 'side-plank':R('abs'),'hollow-hold':R('abs'),'sit-up':R('abs'),'burpee':R('','quads glutes chest front triceps'),'mountain-climber':R('','abs quads front'),
 };
 // A lift the person added has only a rough group. Shoulders, arms and core are too vague to place, so those stay off the map.
 const ROUGH={quads:R('quads'),hams:R('hams'),chest:R('chest'),back:R('back')};

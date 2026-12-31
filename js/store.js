@@ -155,8 +155,12 @@ function stalled(exId){
  return !better(best(h.slice(0,3)),best(h.slice(3)));
 }
 function lighter(w,ex){const step=U.kg()?(incFor(ex)||2.5):(ex.kind==='iso'?2.5:5)/2.20462;const to=Math.round(w*.9/step)*step;return Math.round(Math.max(0,to<w-.01?to:w-step)*100)/100}
+const dayById=id=>S.program.days.find(d=>d.id===id)||D.FREE.find(d=>d.id===id);
+// Bodyweight work with nothing added is measured in reps (or seconds), not weight.
+const isFree=(ex,ws)=>ex.kind==='bodyweight'&&!ws.some(x=>x.w>0);
+const topReps=ws=>Math.max(0,...ws.map(x=>x.r||0));
 function startSession(dayId,date){
- const d=S.program.days.find(x=>x.id===dayId);if(!d)return null;
+ const d=dayById(dayId);if(!d)return null;
  const s={id:uid('w'),day:d.id,title:d.title,date:date||ymd(),startedAt:Date.now(),pausedMs:0,pausedAt:null,finishedAt:null,note:'',
   items:d.slots.map((slot,ix)=>{const subId=(S.program.subs||{})[d.id+':'+ix];const id=subId||slot;const ex=exById(id);const pr=S.prog[id]||{};const last=lastPerf(id);
    const lw=last?workSets(last.it):[];
@@ -183,6 +187,7 @@ async function doFinish(){
   if(pg.back!=null){delete pg.back}
   const prev=history(it.ex).map(h=>bestOf(h.it)).filter(Boolean);
   if(b&&prev.length&&e1rm(b.w,b.r)>Math.max(...prev.map(x=>e1rm(x.w,x.r)))+0.01)s.prs.push({ex:it.ex,w:b.w,r:b.r});
+  if(isFree(ex,workSets(it))){const old=history(it.ex).map(h=>workSets(h.it)).filter(w=>isFree(ex,w)),r=topReps(workSets(it));if(old.length&&r>Math.max(...old.map(topReps)))s.prs.push({ex:it.ex,w:0,r})}
   const ev=evaluate(it,ex);
   S.prog[it.ex]=Object.assign({},S.prog[it.ex]||{},{ww:ev.w,last:s.id});
   if(ev.state==='ready')s.recs.push({ex:it.ex,from:ev.w,to:ev.to,state:'pending'});
@@ -301,7 +306,7 @@ async function restore(b){ // replaces everything with the backup's contents
 }
 async function resetAll(){for(const s of STORES)await DB.clear(s);await load()}
 
-window.FORM_STORE={S,DB,kv,U,uid,ymd,pd,num,clone,exById,allExercises,pickable,incFor,load,nextDay,lastPerf,history,workSets,bestOf,e1rm,evaluate,
+window.FORM_STORE={S,DB,kv,U,uid,ymd,pd,num,clone,exById,allExercises,pickable,incFor,load,nextDay,lastPerf,history,workSets,bestOf,e1rm,evaluate,dayById,isFree,topReps,
  startSession,saveActive,finishSession,decideRec,sessionVolume,sessionSets,sessionDuration,weekStart,weekSessions,
  foodById,macros,dayEntries,dayTotals,dayType,targetsFor,addEntry,delEntry,entryFrom,logMeal,suppById,tookOn,suppLeft,suppPace,toggleSupp,saveSupps,setStock,buyKind,buyFacts,saveBuy,delBuy,monthBuys,proteinPrices,backupDue,DAY,exportData,validateBackup,restore,resetAll,matchEx};
 })();
