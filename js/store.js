@@ -67,6 +67,7 @@ async function load(){
  S.created=(meta&&meta.created)||Date.now();
  S.supps=g('supps')||clone(D.SUPPS);S.suppLog=g('suppLog')||[];S.buys=g('buys')||[];
  if(!g('up2'))await upgrade2();
+ if(!g('up3'))await upgrade3();
  sortAll();S.ready=true;
 }
 async function upgrade2(){ // once: new library foods, the plan's bigger oats portion, the post-workout shake. Anything edited by hand is left alone.
@@ -76,6 +77,10 @@ async function upgrade2(){ // once: new library foods, the plan's bigger oats po
  if(b&&JSON.stringify(b.items.map(i=>[i.foodId,i.qty,i.unit]))===JSON.stringify(old)){b.items[0].qty=100;await DB.put('meals',b)}
  if(!S.meals.some(m=>m.id===D.SHAKE.id)){const m=clone(D.SHAKE);await DB.put('meals',m);S.meals.push(m)}
  await kv('up2',true);
+}
+async function upgrade3(){ // once: the library foods the meal plans use
+ for(const id of ['tuna','tofu','chickpeas','black-beans','pasta','potato','blueberries'])if(!S.foods.some(x=>x.id===id)){const c=clone(D.FOODS.find(f=>f.id===id));await DB.put('foods',c);S.foods.push(c)}
+ await kv('up3',true);
 }
 function sortAll(){S.sessions.sort((a,b)=>b.finishedAt-a.finishedAt);S.weights.sort((a,b)=>a.date<b.date?1:-1)}
 
