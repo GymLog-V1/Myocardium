@@ -136,7 +136,8 @@ main{max-width:600px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 
 .ic{--c:var(--stone);flex:none;width:52px;height:52px;border-radius:14px;background:var(--c);display:grid;place-items:center;color:var(--ic-ink,#1b1a17)}
 .ic svg{width:70%;height:70%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ic.sm{width:42px;height:42px;border-radius:12px}.ic.xs{width:32px;height:32px;border-radius:9px}.ic.lg{width:72px;height:72px;border-radius:18px}
-.g-quads{--c:var(--persimmon)}.g-chest{--c:var(--burgundy);--ic-ink:var(--porcelain)}.g-back{--c:#3E5BB0;--ic-ink:var(--porcelain)}.g-shoulders{--c:var(--lavender)}.g-arms{--c:var(--acid)}.g-hams{--c:var(--sage)}.g-core{--c:var(--ochre)}
+.g-quads{--c:var(--persimmon)}.g-chest{--c:var(--burgundy);--ic-ink:var(--porcelain)}.g-back{--c:#3E5BB0;--ic-ink:var(--porcelain)}.g-shoulders{--c:var(--lavender)}.g-arms{--c:var(--acid)}.g-hams{--c:var(--sage)}.g-core{--c:var(--ochre)}.g-cardio{--c:var(--stone)}
+.wk-card>.fine+.exlist{margin-top:10px}.free-h{font:400 26px/1.12 var(--disp)}.stps>.link{justify-self:center;min-height:44px}.how{text-align:center;max-width:34ch;margin:0 auto;text-wrap:balance}
 
 /* train plan */
 .wk-card{border-top:1px solid var(--line);padding:20px 0 26px}

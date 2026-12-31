@@ -1,5 +1,5 @@
 /* Kairos service worker: precache local files, serve cache-first, refresh in background. */
-const CACHE='form-v16';
+const CACHE='form-v18';
 // The 3D files are big and rarely change, so they live in their own cache: saved on first open, then never downloaded again until this name changes.
 const CACHE3D='form-3d-v10',BODY='3d/model/body.glb'; // the body itself hasn't changed, so an update carries the saved copy over
 const FILES=['./','index.html','css/app.css','js/icons.js','js/defaults.js','js/store.js','js/muscles.js','js/ui.js','fonts/anton.woff2','manifest.webmanifest','body/parts.png','body/ready.webp','body/nearly.webp','body/recovering.webp','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png','icons/icon-512-maskable.png'];
