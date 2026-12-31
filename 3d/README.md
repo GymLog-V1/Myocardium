@@ -4,6 +4,8 @@ One muscle body doing lifts: `?ex=squat`, `deadlift`, `curl`, `shoulder-press`, 
 
 The squat plays its clip. The deadlift is worked out from knee and shin angles in its `hinge` block (after Escamilla et al. 2000, adjusted to this body's proportions); its clip only gives the standing pose and the timing. The dumbbell lifts use a `free` block: arm directions from bottom to top, plus the bench. Cable and machine lifts add `gear` (bar, stirrup, rope, row handle or levers, with the pulley's place) and often `hand`, the handle's path, from which the elbow is solved. Lifts where the legs or trunk move add `body` (hip, ankle, foot pitch, trunk tip and spine curl at each point of the rep) and `parts` (pads, plates, levers and the hip-thrust bar, which move with the body).
 
+`?map=1` shows the same body standing still, front and back, with no bar. The Body tab loads it in a frame and colours it with `FORM3D.map(tints)`; the page answers with `postMessage({form3d:{ready|fail|pick}})`. The stills in `../body/` are pictures of this view, so remake them if the body, camera or lighting changes.
+
 The app was called FORM before, so saved data, caches and code keep `form-` names. Do not rename those: logs would be lost.
 
 Build after editing `src/` (no other build step exists in this repository):
