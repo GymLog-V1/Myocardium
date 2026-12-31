@@ -24,6 +24,8 @@ Data saved by the earlier version of this app (`gymlog-v1` in localStorage) is i
 - `js/icons.js`: exercise glyphs
 - `js/defaults.js`: app name, exercise library, A/B/C plan, food estimates, default settings
 - `js/store.js`: storage, migration, progression and nutrition logic
+- `js/muscles.js`: which muscles each lift trains, and the recovery estimate behind the Body tab
+- `body/`: still pictures of the body (one per colour) and `parts.png`, which marks where each muscle is, so the map shows at once and offline
 - `js/ui.js`: screens, sheets, rest timer and charts
 - `sw.js`: offline cache. Bump `CACHE` on every deploy.
 - `fonts/anton.woff2`: Anton display face (SIL Open Font License, see `fonts/OFL.txt`)
@@ -31,5 +33,7 @@ Data saved by the earlier version of this app (`gymlog-v1` in localStorage) is i
 The plate drawing assumes a 20 kg bar with standard kg plates, or a 45 lb bar when units are pounds.
 
 Supplements, spending and settings are stored with the rest of the data on the device and are included in backups. Whey use is read from the food diary. Protein cost is worked out from the amount bought and the food library's raw values. Reference values for beef, pork, chicken thigh and raw salmon come from USDA FoodData Central.
+
+Muscle recovery is an estimate from logged sets and time, not a measurement: a lift's main muscles count as recovering for 24 hours and nearly ready until 48, and its helper muscles as nearly ready for 24. The roles in `js/muscles.js` must match `3d/src/exercises.js`.
 
 Food values are rough estimates, and calorie and protein targets are editable starting points rather than medical advice.

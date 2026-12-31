@@ -11,8 +11,10 @@ import {EXERCISES,SHORT} from './exercises.js';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const t0=performance.now();
-const asked=new URLSearchParams(location.search).get('ex'),EXID=Object.hasOwn(EXERCISES,asked)?asked:'squat',EX=EXERCISES[EXID],GROUPS=EX.groups;
-document.title=EX.title+' in 3D · Kairos';$('h1').textContent=EX.title;$('#still').src=`still-${EXID}.jpg`;$('#still').alt=EX.alt;$('#view').setAttribute('aria-label',EX.aria+' Use the left and right arrow keys to turn it.');$('#hidden').textContent=EX.hidden;
+// ?map=1 is the body on Kairos's Body tab: front and back side by side, standing still, coloured by the app. It borrows the deadlift's standing pose.
+const MAP=new URLSearchParams(location.search).has('map');document.body.classList.toggle('map',MAP);
+const asked=MAP?'deadlift':new URLSearchParams(location.search).get('ex'),EXID=Object.hasOwn(EXERCISES,asked)?asked:'squat',EX=EXERCISES[EXID],GROUPS=EX.groups;
+document.title=EX.title+' in 3D · Kairos';$('h1').textContent=EX.title;if(MAP)$('#still').remove();else{$('#still').src=`still-${EXID}.jpg`;$('#still').alt=EX.alt}$('#view').setAttribute('aria-label',(MAP?'Muscle body, front and back, coloured by how long ago each muscle was trained. The list below says the same in words.':EX.aria)+' Use the left and right arrow keys to turn it.');$('#hidden').textContent=EX.hidden;
 const parts=id=>GROUPS[id]?GROUPS[id][2]:[id];
 const ROLES=Object.fromEntries(Object.entries(EX.roles).map(([r,l])=>[r,l.flatMap(parts)]));
 const groupOf=id=>Object.keys(GROUPS).find(k=>GROUPS[k][2].includes(id))||id;
@@ -27,7 +29,7 @@ const SPEED=.7; // one calm pace for the whole rep
 let mode='work',picked=null,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,time=0,dirty=true,dead=false,DATA={};
 const stage=$('#stage'),canvas=$('#view');
 
-function fail(e){console.error(e);dead=true;document.body.classList.add('failed');$('#status').textContent='The 3D view could not start here, so this is a still picture.';$('#ran').textContent='3D did not start: '+(e&&e.message||e)}
+function fail(e){console.error(e);dead=true;if(MAP)tell({fail:1});document.body.classList.add('failed');$('#status').textContent='The 3D view could not start here, so this is a still picture.';$('#ran').textContent='3D did not start: '+(e&&e.message||e)}
 
 let renderer,scene,camera,controls,mixer,clipLen=3,root,rig,shadow;const muscles=[],B={};
 function setup(){
@@ -256,10 +258,10 @@ function dist(){const a=camera.aspect,h=EX.view.h,w=EX.view.w,t=Math.tan(camera.
 function look(az){const d=dist(),pol=EX.view.tilt??1.44;controls.minDistance=d*.3;controls.maxDistance=d*1.5;camera.position.set(Math.sin(az)*Math.sin(pol)*d,Math.cos(pol)*d,Math.cos(az)*Math.sin(pol)*d).add(controls.target);controls.update();dirty=true}
 function resize(first){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;const old=camera.aspect;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);if(first===true)look(EX.view.turn??.56);else if(Math.abs(old-camera.aspect)>.01){const d=dist();controls.minDistance=d*.3;controls.maxDistance=d*1.5;camera.position.sub(controls.target).setLength(d).add(controls.target)}dirty=true}
 
-function pickAt(x,y){const r=canvas.getBoundingClientRect(),t=new WebGLRenderTarget(1,1),px=new Uint8Array(4),env=scene.environment,keep=[];
+function pickAt(x,y,r=canvas.getBoundingClientRect()){const t=new WebGLRenderTarget(1,1),px=new Uint8Array(4),env=scene.environment,keep=[];
  root.traverse(n=>{if(n.isMesh){keep.push([n,n.material]);n.material=n.userData.pick}});shadow.visible=bar.visible=false;scene.environment=null;const tm=renderer.toneMapping;renderer.toneMapping=0;
  camera.setViewOffset(r.width,r.height,x-r.left,y-r.top,1,1);renderer.setRenderTarget(t);renderer.setClearColor(0,1);renderer.clear();renderer.render(scene,camera);renderer.readRenderTargetPixels(t,0,0,1,1,px);
- renderer.setRenderTarget(null);renderer.setClearColor(0,0);camera.clearViewOffset();renderer.toneMapping=tm;scene.environment=env;shadow.visible=bar.visible=true;for(const [n,m] of keep)n.material=m;t.dispose();dirty=true;
+ renderer.setRenderTarget(null);renderer.setClearColor(0,0);camera.clearViewOffset();renderer.toneMapping=tm;scene.environment=env;shadow.visible=true;bar.visible=!MAP;for(const [n,m] of keep)n.material=m;t.dispose();dirty=true;
  const m=muscles[(px[0]<<16|px[1]<<8|px[2])-1];return m?m.base:null}
 
 function choose(id){picked=id===picked?null:id;const g=GROUPS[picked],d=g?[g[0],g[2].map(k=>DATA[k][1]).join(', '),g[1]]:picked&&DATA[picked],r=picked&&roleOf(picked);
@@ -294,13 +296,31 @@ function tick(now){if(dead)return;requestAnimationFrame(tick);const raw=now-last
  if(playing&&!document.hidden){time=(time+dt/1000*SPEED)%clipLen;pose();if(raw>0&&raw<1500)fr.push(raw);if(fr.length>=90||fr.reduce((a,b)=>a+b,0)>3000)report()}
  controls.update();if(!dirty)return;dirty=false;rig.rotation.y=controls.getAzimuthalAngle();seeThrough();renderer.render(scene,camera)}
 
+// ---- the Body tab's two views. Kairos passes a colour per muscle and is told which muscle was tapped.
+const tell=o=>{if(self!==top)parent.postMessage({form3d:o},location.origin)};
+let turned=0,tints={};
+function half(i){const w=stage.clientWidth/2,h=stage.clientHeight,az=turned+i*Math.PI,d=2.05/(2*Math.tan(camera.fov*Math.PI/360));camera.aspect=w/h;camera.updateProjectionMatrix();
+ camera.position.set(Math.sin(az)*d,.87,Math.cos(az)*d);camera.lookAt(0,.87,0);camera.updateMatrixWorld();rig.rotation.y=az;return[i*w,w,h]}
+function drawMap(){if(dead)return;renderer.setScissorTest(true);for(const i of [0,1]){const [x,w,h]=half(i);renderer.setViewport(x,0,w,h);renderer.setScissor(x,0,w,h);renderer.render(scene,camera)}renderer.setScissorTest(false);renderer.setViewport(0,0,stage.clientWidth,stage.clientHeight)}
+let queued=0;const redraw=()=>{queued||=requestAnimationFrame(()=>{queued=0;drawMap()})};
+function paintMap(t){tints=t||{};for(const m of muscles){const c=tints[m.base];applyMuscleState(m.mesh.material,c?{color:new Color(c),tint:.9,glow:.05,rim:.04}:{dim:1,rim:.04})}redraw()}
+function startMap(){
+ controls.dispose();bar.visible=false;shadow.scale.setScalar(.62);time=clipLen*.5;pose();canvas.style.touchAction='pan-y';
+ const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(w&&h&&!dead){renderer.setSize(w,h,false);drawMap()}};size();new ResizeObserver(size).observe(stage);paintMap();
+ let d=null;canvas.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;d={x:e.clientX,y:e.clientY,t:e.timeStamp,a:turned,far:0};canvas.setPointerCapture(e.pointerId)});
+ canvas.addEventListener('pointermove',e=>{if(!d||!e.isPrimary)return;const x=e.clientX-d.x;d.far=Math.max(d.far,Math.hypot(x,e.clientY-d.y));if(d.far<8)return;turned=d.a-x*.012;redraw()});
+ canvas.addEventListener('pointercancel',()=>{d=null});
+ canvas.addEventListener('pointerup',e=>{if(!d||!e.isPrimary)return;if(d.far<8&&e.timeStamp-d.t<500){const b=canvas.getBoundingClientRect(),i=e.clientX-b.left<b.width/2?0:1,[x,w,h]=half(i),id=pickAt(e.clientX,e.clientY,{left:b.left+x,top:b.top,width:w,height:h});drawMap();if(id)tell({pick:id})}d=null});
+ canvas.addEventListener('keydown',e=>{const s={ArrowLeft:-.3,ArrowRight:.3}[e.key];if(!s)return;e.preventDefault();turned+=s;redraw()});
+ document.body.classList.add('ready');tell({ready:1})}
+
 async function start(){
  const names=fetch('model/muscles.json').then(r=>{if(!r.ok)throw new Error('muscle names did not load');return r.json()});
  try{
-  DATA=await names;lists();setup();const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  DATA=await names;if(!MAP)lists();setup();const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const [b,c]=await Promise.all([L.loadAsync('model/body.glb'),L.loadAsync(`model/${EX.clip||EXID}.glb`)]);
   root=b.scene;scene.add(root);mixer=new AnimationMixer(root);mixer.clipAction(c.animations[0]).play();clipLen=c.animations[0].duration;
-  adopt();if(FR)buildFree();else buildBar();if(FR);else if(HG)readyHinge();else findRange();wire();resize(true);paint();pose();setPlay(playing);
+  adopt();if(FR)buildFree();else buildBar();if(FR);else if(HG)readyHinge();else findRange();if(MAP)return startMap();wire();resize(true);paint();pose();setPlay(playing);
   renderer.render(scene,camera);loadS=(performance.now()-t0)/1000;$('#status').textContent='';document.body.classList.add('ready');$('#ran').textContent=`Ready in ${loadS.toFixed(1)} s. Press Play to measure smoothness.`;
   requestAnimationFrame(t=>{last=t;tick(t)});
   // Save the other exercises too, so they open without signal.
@@ -312,5 +332,5 @@ const stop=()=>{if(renderer&&!dead){dead=true;scene.traverse(n=>{n.geometry&&n.g
 addEventListener('pagehide',stop);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&self!==top)parent.postMessage('form3d-close',location.origin)});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-window.FORM3D={get state(){return{time,playing,mode,picked,calls:renderer.info.render.calls,tris:renderer.info.render.triangles}},at(t){setPlay(false);time=t*clipLen;pose()},look,B,wp:k=>wp(B[k],V()).toArray(),bar:()=>(dbs.Left||bar).position.toArray(),turn:()=>dbs.Left?.userData.turn,arms:()=>dbs.Left?.userData,pickAt,stop};
+window.FORM3D={map:paintMap,get turned(){return turned},get state(){return{time,playing,mode,picked,calls:renderer.info.render.calls,tris:renderer.info.render.triangles}},at(t){setPlay(false);time=t*clipLen;pose()},look,B,wp:k=>wp(B[k],V()).toArray(),bar:()=>(dbs.Left||bar).position.toArray(),turn:()=>dbs.Left?.userData.turn,arms:()=>dbs.Left?.userData,pickAt,stop};
 start();

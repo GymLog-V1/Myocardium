@@ -33,3 +33,5 @@ li.none{padding:12px 0;border-top:1px solid var(--line);font-size:15px;opacity:.
 @media(max-width:359px){#lists{gap:0 10px}li button{font-size:14px}#lists h3{font-size:13px}h1{font-size:25px}#views button{padding:0 6px}}
 @media(min-width:760px){main{margin-top:12px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:36px;align-items:start}#stage{height:min(66vh,680px);margin:0}.see{position:sticky;top:12px}h1{font-size:52px}.ctl{border:0}.wide{margin-top:0}}
 @media(prefers-reduced-motion:reduce){#view{transition:none}}
+/* the Body tab's map: only the canvas, filling the frame Kairos gives it */
+.map{padding:0;max-width:none;overflow:hidden}.map header,.map .tell,.map .now,.map .ctl,.map #label,.map #status{display:none!important}.map main{display:block}.map #stage{height:100vh;height:100dvh;min-height:0;margin:0}

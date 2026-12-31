@@ -1,6 +1,6 @@
 /* Kairos — UI: rendering, interactions, charts, sheets, timer. */
 (function(){
-const St=window.FORM_STORE,{S,U}=St,D=window.FORM_DEFAULTS,I=window.FORM_ICONS;
+const St=window.FORM_STORE,{S,U}=St,D=window.FORM_DEFAULTS,I=window.FORM_ICONS,M=window.FORM_MUSCLES;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const view=$('#view');
@@ -12,7 +12,7 @@ const icon=(ex,size='')=>`<span class="ic ${size} g-${ex.group}">${I.svg(ex.icon
 const GEAR='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const DOTS='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
-let route='today',trainTab='plan',foodDate=St.ymd(),progRange=84,progEx='',summaryId=null,foodTab='diary',spendMonth=St.ymd().slice(0,7);
+let route='today',trainTab='plan',foodDate=St.ymd(),progRange=84,progEx='',summaryId=null,foodTab='diary',spendMonth=St.ymd().slice(0,7),histMonth=St.ymd().slice(0,7),bodyTab='recovery',liftSet='legs';
 
 /* ---------- feedback ---------- */
 let toastT;
@@ -46,12 +46,12 @@ function confirmSheet(title,text,action,danger,extra=''){return new Promise(res=
 const IN3D={'back-squat':'squat','deadlift':'deadlift','curl':'curl','seated-db-press':'shoulder-press','flat-db-press':'flat-press','incline-db-press':'incline-press','db-lateral-raise':'lateral-raise','hammer-curl':'hammer-curl','incline-db-curl':'incline-curl','rdl':'rdl','lat-pulldown':'lat-pulldown','seated-cable-row':'cable-row','chest-supported-row':'chest-row','rear-delt-fly':'rear-delt-fly','triceps-pressdown':'pressdown','overhead-triceps':'overhead-triceps','cable-lateral-raise':'cable-raise','machine-chest-press':'machine-press','leg-press':'leg-press','leg-curl':'leg-curl','hip-thrust':'hip-thrust','standing-calf':'standing-calf','seated-calf':'seated-calf','cable-crunch':'cable-crunch'};
 const btn3d=id=>IN3D[id]?`<button type="button" class="btn see3d" data-3d="${esc(id)}">See it in 3D</button>`:'';
 async function open3d(id){
- if($('#three'))return;const from=document.activeElement,el=document.createElement('div');el.id='three';
+ if($('#three'))return;stopMap();const from=document.activeElement,el=document.createElement('div');el.id='three';
  el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',St.exById(id).name+' in 3D');
  el.innerHTML='<div class="three-hd"><button type="button" class="btn sm ghost" data-back>← Back to Kairos</button></div><p class="fine three-msg" role="status">Loading the 3D view…</p>';
  const rest=[...document.body.children].filter(n=>!n.inert);document.body.append(el);rest.forEach(n=>n.inert=true);el.querySelector('[data-back]').focus({preventScroll:true});
  const key=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();close()}},msg=e=>{if(e.origin===location.origin&&e.data==='form3d-close')close()};
- function close(){try{el.querySelector('iframe').contentWindow.FORM3D.stop()}catch{}el.remove();rest.forEach(n=>n.inert=false);document.removeEventListener('keydown',key,true);removeEventListener('message',msg);if(from&&from.isConnected)from.focus({preventScroll:true})}
+ function close(){try{el.querySelector('iframe').contentWindow.FORM3D.stop()}catch{}el.remove();rest.forEach(n=>n.inert=false);document.removeEventListener('keydown',key,true);removeEventListener('message',msg);if(from&&from.isConnected)from.focus({preventScroll:true});startMap()}
  el.querySelector('[data-back]').onclick=close;document.addEventListener('keydown',key,true);addEventListener('message',msg);
  let ok=false;try{ok=(await Promise.all(['3d/index.html','3d/viewer.js','3d/model/body.glb',`3d/still-${IN3D[id]}.jpg`].map(u=>fetch(u)))).every(r=>r.ok)}catch{}
  if(!el.isConnected)return;
@@ -136,22 +136,75 @@ function vToday(){
   main=wkHead(nd.id,nd.title,`${exs.length} exercises, about ${est} min`)+(lead?barBlock(nextW(lead.id),lead):'')
    +`<ul class="plan">${show.map(e=>{const kg=nextW(e.id);return`<li><b>${esc(e.name)}</b><span>${e.sets} × ${e.lo}–${e.hi}</span>${kg!=null?`<em>${U.show(kg)} ${U.label()}</em>`:''}</li>`}).join('')}</ul>${exs.length>4?`<button type="button" class="link quiet" data-a="more-ex" aria-expanded="${moreEx}">${moreEx?'Show fewer':`${exs.length-4} more`}</button>`:''}
    <button type="button" class="btn big hot wide" data-a="start" data-d="${esc(nd.id)}">Start workout ${esc(nd.id)}</button>${rest?`<p class="fine">No workout planned today. ${esc(nd.id)} stays next until you train.</p>`:''}`}
- const last=S.sessions[0];
- const prog=(()=>{const out=[];for(const s of S.sessions.slice(0,6))for(const it of s.items){if(out.find(o=>o.ex===it.ex))continue;const h=St.history(it.ex);if(h.length<2)continue;const a=St.bestOf(h[h.length-1].it),b=St.bestOf(h[0].it);if(a&&b&&b.w!=null&&a.w!=null)out.push({ex:it.ex,from:a.w,to:b.w})}return out.slice(0,3)})();
  return`<header class="hd"><p class="meta">${esc(new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'}))}</p><button type="button" class="icon-btn" data-a="settings" aria-label="Settings">${GEAR}</button></header>
  ${S.migrated&&!S.migratedSeen?`<div class="note">Your earlier logs came across: ${S.migrated.sessions} workouts and ${S.migrated.entries} food entries. <button type="button" class="link" data-a="mig-ok">OK</button></div>`:''}
  ${St.backupDue()?`<div class="note"><p>${S.settings.lastBackup?'It has been over a month since your last backup.':'Your logs are only on this phone. Save a copy somewhere safe.'}</p><div class="note-a"><button type="button" class="link" data-a="backup">Back up now</button><button type="button" class="link quiet" data-a="backup-later">Later</button></div></div>`:''}
  <button type="button" class="lefts mini" data-a="go-food" aria-label="Open food diary">${leftNum(tt.p,tg.p,'g','protein','prot',1)}${leftNum(tt.kcal,tg.kcal,'','kcal','kcal',1)}</button>
  <div class="cols"><section>${main}</section>
  <div><section class="row-s"><p><b>${w.count} of ${w.target}</b> this week</p><div class="dots" role="list">${w.days.map(x=>`<i role="listitem" class="${x.state} ${x.today?'today':''}" aria-label="${esc(x.d.toLocaleDateString(undefined,{weekday:'long'}))}${x.state==='done'?', trained':x.state==='plan'?', planned':''}">${esc(x.letter?x.letter[0]:'')}</i>`).join('')}</div></section>
+ ${tiles()}
  ${todaySupps(today,anyPlan&&!planned)}
  <section class="fuel"><div class="row2 flush"><button type="button" class="btn" data-a="go-food">Add food</button><button type="button" class="btn ghost" data-a="weigh">Log weight</button></div></section>
- ${last&&!doneToday.length||prog.length?`<section class="panel"><div class="ph"><h2>Lately</h2><button type="button" class="link" data-a="go-progress">Progress</button></div>
-  ${last&&!doneToday.length?`<div class="li"><div class="sp"><b>${esc(last.day)}, ${esc(last.title||'Workout')}</b><p class="fine">${fmtDate(last.date)}, ${St.sessionSets(last)} sets, ${dur(St.sessionDuration(last))}</p></div></div>`:''}
-  ${prog.map(p=>{const ex=St.exById(p.ex);const d=p.to-p.from;return`<div class="li"><div class="sp"><b>${esc(ex.name)}</b><p class="fine">${U.show(p.from)} to ${U.show(p.to)} ${U.label()}</p></div><span class="delta ${d>0?'up':''}">${d>0?'+':d<0?'−':''}${U.show(Math.abs(d))}</span></div>`}).join('')}</section>`:''}
  ${!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone&&!localStorage.getItem('form-install-hide')?`<section class="panel"><div class="ph"><h2>Put Kairos on your Home Screen</h2><button type="button" class="link" data-a="install-hide">Hide</button></div><p class="fine">In Safari, tap Share, then “Add to Home Screen”. It then opens full screen and works offline.</p></section>`:''}</div></div>`;
 }
 const barBlock=(kg,ex)=>`<div class="barb">${barSVG(kg)}<p>${kg==null?`${esc(ex.name)}: no weight logged yet`:`${esc(ex.name)}: ${esc(load(kg).text)}`}</p></div>`;
+
+/* ---------- tiles on Today: each one appears once there are logs behind it ---------- */
+const spark=v=>{if(v.length<2)return'';const w=150,h=56,lo=Math.min(...v),hi=Math.max(...v),P=v.map((y,i)=>[5+i/(v.length-1)*(w-10),hi===lo?h/2:h-6-(y-lo)/(hi-lo)*(h-12)]),e=P[P.length-1];return`<svg class="spk" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><polyline points="${P.map(p=>p.join()).join(' ')}"/><circle cx="${e[0]}" cy="${e[1]}" r="4"/></svg>`};
+const topW=it=>{const w=St.workSets(it).map(x=>x.w).filter(x=>x!=null);return w.length?Math.max(...w):null};
+const shortDay=k=>fmtDate(k,{day:'numeric',month:'short'});
+function tiles(){
+ const out=[],u=U.label(),tile=(a,name,big,small,mid,text,cls='',extra='')=>out.push(`<button type="button" class="tile ${cls}" data-a="${a}" ${extra}><span class="tn">${name}</span><strong>${big}${small?`<small>${small}</small>`:''}</strong>${mid}<span class="tx">${text}</span></button>`);
+ if(S.sessions.length){const r=M.recovery();tile('go-body','Muscles',r.ready,`of ${r.groups.length}`,'<canvas data-body="front" aria-hidden="true"></canvas>','likely ready','b')}
+ const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=St.ymd(d);days.push({on:St.dayEntries(k).length>0,p:St.dayTotals(k).p,t:St.targetsFor(k).p})}
+ const past=days.slice(0,6).filter(d=>d.on);
+ if(past.length){const mx=Math.max(1,...days.map(d=>Math.max(d.p,d.t)));tile('go-food','Protein, 7 days',past.filter(d=>d.p>=d.t).length,`of ${past.length} on target`,`<span class="mb" aria-hidden="true">${days.map(d=>`<i class="${d.on&&d.p>=d.t?'y':''}" style="height:${Math.max(4,d.p/mx*100)}%"></i>`).join('')}</span>`,`Today so far: ${Math.round(days[6].p)} g`)}
+ if(S.weights.length){const from=Date.now()-28*864e5,all=S.weights.slice().reverse();let ws=all.filter(w=>St.pd(w.date)>=from);if(!ws.length)ws=all.slice(-1);const a=ws[0],z=ws[ws.length-1],d=U.show(Math.abs(z.kg-a.kg));
+  tile('go-progress','Body weight',U.show(z.kg),u,spark(ws.map(w=>w.kg)),ws.length<2?`Logged ${esc(shortDay(z.date))}`:d==='0'?`Same as ${esc(shortDay(a.date))}`:`${z.kg>a.kg?'Up':'Down'} ${d} ${u} since ${esc(shortDay(a.date))}`)}
+ const plan=planOf(St.nextDay()),lifts=id=>St.history(id).map(h=>topW(h.it)).filter(w=>w!=null).slice(0,8).reverse();
+ const ex=plan.find(e=>lifts(e.id).length>1)||plan.find(e=>lifts(e.id).length);
+ if(ex){const v=lifts(ex.id),w=v[v.length-1],d=w-v[0],nx=nextW(ex.id),n=v.length;tile('go-lift',esc(ex.name),U.show(w),u,spark(v),`${n<2?'Logged once':d?`${d>0?'Up':'Down'} ${U.show(Math.abs(d))} ${u} in ${n} sessions`:`Same weight for ${n} sessions`}${nx!=null&&U.show(nx)!==U.show(w)?`, next is ${U.show(nx)}`:''}`,'',`data-ex="${esc(ex.id)}"`)}
+ return out.length?`<div class="tiles">${out.join('')}</div>`:'';
+}
+
+/* ---------- BODY ---------- */
+function dayPart(t){const d=new Date(t),n=Math.round((St.pd(St.ymd(d))-St.pd(St.ymd()))/864e5),p=d.getHours()<12?'morning':d.getHours()<17?'afternoon':'evening';return n<=0?'this '+p:n===1?'tomorrow '+p:d.toLocaleDateString(undefined,{weekday:'long'})+' '+p}
+const daysAgo=t=>{const n=Math.round((St.pd(St.ymd())-St.pd(St.ymd(new Date(t))))/864e5);return n<=0?'today':n===1?'yesterday':n+' days ago'};
+const STATES=[['recovering','Recovering'],['nearly','Nearly ready'],['ready','Likely ready']];
+const LIFTSETS=[['legs','Legs and glutes',['quads','glutes','hams','calves']],['chest','Chest',['chest']],['back','Back',['back']],['shoulders','Shoulders',['front','side','rear']],['arms','Arms',['biceps','triceps']],['abs','Abs',['abs']]];
+const muscleNames=ks=>{const t=ks.map(k=>M.GROUPS.find(g=>g.id===k).name.toLowerCase()).join(', ');return t[0].toUpperCase()+t.slice(1)};
+const stageHTML=txt=>`<div class="bstage"><div><canvas data-body="front" aria-hidden="true"></canvas></div><div><canvas data-body="back" aria-hidden="true"></canvas></div></div><p class="fine bhint" role="status">${txt}</p>`;
+function vBody(){
+ const seg=`<h1 class="title">Body</h1><div class="seg" role="tablist">${[['recovery','Recovery'],['lifts','Lifts in 3D']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${bodyTab===k}" data-a="btab" data-k="${k}">${l}</button>`).join('')}</div>`;
+ if(bodyTab==='lifts'){const set=LIFTSETS.find(x=>x[0]===liftSet),list=D.EXERCISES.filter(e=>IN3D[e.id]&&M.ROLES[e.id].main.some(k=>set[2].includes(k)));
+  return seg+`<div class="chp" role="radiogroup" aria-label="Muscles">${LIFTSETS.map(([k,l])=>`<button type="button" class="chip" role="radio" aria-checked="${k===liftSet}" data-a="liftset" data-k="${k}">${l}</button>`).join('')}</div><div class="lg">${list.map(e=>`<button type="button" data-3d="${e.id}"><span class="pic"><img src="3d/still-${IN3D[e.id]}.jpg" alt="" loading="lazy"></span><b>${esc(St.exById(e.id).name)}</b><span class="fine">${muscleNames(M.ROLES[e.id].main)}</span></button>`).join('')}</div>`}
+ const r=M.recovery(),nd=St.nextDay();
+ if(!S.sessions.length)return seg+`<div class="cols"><section><p class="lede"><b>Nothing logged yet.</b> Finish a workout and the muscles you trained colour in here.</p>${stageHTML('Loading the 3D body…')}${S.active?'<button type="button" class="btn big hot wide" data-a="go-train">Resume workout</button>':`<button type="button" class="btn big hot wide" data-a="start" data-d="${esc(nd.id)}">Start workout ${esc(nd.id)}</button>`}</section></div>`;
+ const wait=M.workoutReady(planOf(nd).map(e=>e.id),r);
+ const row=g=>`<button type="button" class="mr" data-a="muscle" data-k="${g.id}"><b>${g.name}</b><span>${g.main==null&&g.help==null?'not trained yet':g.helped?'helped '+daysAgo(g.help):`${daysAgo(g.main)}, ${g.sets} set${g.sets===1?'':'s'} in 7 days`}</span></button>`;
+ return seg+`<div class="cols"><section><div class="bodyhd"><strong>${r.ready}<small>/${r.groups.length}</small></strong><p><b>muscles likely ready.</b> Next is ${esc(nd.id)}, ${wait?`likely ready from ${dayPart(wait)}`:'and its muscles are likely ready'}.</p></div>
+ ${stageHTML('Loading the 3D body…')}<div class="kk">${STATES.map(([k,l])=>`<span class="st-${k}">${l}</span>`).join('')}</div></section>
+ <section>${STATES.map(([k,l])=>{const list=r.groups.filter(g=>g.state===k);return list.length?`<div class="ms"><h2 class="st-${k}">${l}</h2>${list.map(row).join('')}</div>`:''}).join('')}
+ <p class="fine pad">An estimate from your logged sets and the time since, not a measurement. Hard sets close to failure can need longer. If you feel sore, trust that. Forearms, neck and inner thighs aren't tracked, so they stay grey.${r.missed?` ${r.missed===1?'One lift':r.missed+' lifts'} you added yourself couldn't be placed on the map.`:''}</p></section></div>`;
+}
+function muscleSheet(id){
+ const g=M.recovery().groups.find(x=>x.id===id),lifts=S.program.days.flatMap(d=>planOf(d).filter(e=>(M.rolesOf(e.id)||{main:[]}).main.includes(id)).map(e=>({e,d})));
+ const last=g.main==null?'No sets of its own logged yet.':`Last trained ${daysAgo(g.main)} with ${esc(St.exById(g.lift).name)}. ${g.sets} set${g.sets===1?'':'s'} in the last 7 days.`;
+ sheet(g.name,`<p class="lede"><b class="st-${g.state}">${STATES.find(x=>x[0]===g.state)[1]}</b>${g.state==='ready'?'':`, likely ready ${dayPart(g.readyAt)}`}</p><p>${last}${g.helped?` It also helped in a lift ${daysAgo(g.help)}.`:''}</p>
+  ${lifts.length?`<h3 class="sub-h">In your plan</h3>${lifts.map(({e,d})=>{const t=`${icon(e,'sm')}<span class="sp"><b>${esc(e.name)}</b><span class="fine">Workout ${esc(d.id)}, ${e.sets} × ${e.lo}–${e.hi}</span></span>`;return IN3D[e.id]?`<button type="button" class="exrow" data-3d="${esc(e.id)}">${t}<span class="link">3D</span></button>`:`<div class="exrow">${t}</div>`}).join('')}`:'<p class="fine">No lift in your plan trains it directly.</p>'}`)}
+// The turning body is a separate page in a frame. The still pictures stay underneath until it is ready, and stay for good if it can't start.
+let mapN=0;
+function stopMap(){mapN++;const f=$('.bstage iframe');if(!f)return;try{f.contentWindow.FORM3D.stop()}catch{}f.remove();$('.bstage').classList.remove('on')}
+async function startMap(){
+ const st=$('.bstage');if(!st||st.querySelector('iframe')||$('#three'))return;const n=++mapN,hint=t=>{const h=$('.bhint');if(h)h.textContent=t};
+ let ok=false;try{ok=(await Promise.all(['3d/index.html','3d/viewer.js','3d/model/body.glb','3d/model/deadlift.glb','3d/model/muscles.json'].map(u=>fetch(u)))).every(r=>r.ok)}catch{}
+ if(n!==mapN||!st.isConnected)return;if(!ok)return hint('The turning body needs signal the first time. After that it works offline.');
+ const f=document.createElement('iframe');f.title='3D body';f.src='3d/index.html?map=1'+(document.documentElement.dataset.theme==='dark'?'&look=dark':'');st.append(f);
+}
+addEventListener('message',e=>{const f=$('.bstage iframe'),m=e.data&&e.data.form3d;if(!m||!f||e.source!==f.contentWindow)return;
+ if(m.ready){f.contentWindow.FORM3D.map(M.tints(M.recovery()));f.parentNode.classList.add('on');$('.bhint').textContent='Drag to turn. Tap a muscle.'}
+ else if(m.fail){stopMap();$('.bhint').textContent='3D could not start here, so this is a still picture.'}
+ else if(m.pick){const g=M.groupOfPart(m.pick);if(g)muscleSheet(g.id)}});
 
 /* ---------- SUPPLEMENTS ---------- */
 const n0=n=>r1(n).toLocaleString();
@@ -202,6 +255,14 @@ const money=v=>{const c=Math.round(v*100)/100,s=Math.abs(c).toLocaleString(undef
 const money2=v=>{const k=S.settings.currency||'$';return`${k}${k.length>1?'\u00a0':''}${v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`};
 const buyName=b=>b.cat==='other'&&b.name?b.name:St.buyKind(b.cat).name;
 const buyAmt=b=>{const k=St.buyKind(b.cat);return!b.amt?'':k.amt==='mass'?`, ${n0(b.amt)} ${b.unit||'kg'}`:k.amt==='g'?`, ${n0(b.amt)} g`:`, ${n0(b.amt)}${k.id==='eggs'?'':' '+k.unit}`};
+// Protein foods in five weekdays of usual meals plus a shake per training day, shown until the first purchase is logged.
+const BUYFOR=id=>id==='whey'?'whey':id==='egg'?'eggs':/^(chicken|thigh)-/.test(id)?'chicken':(/^(beef|pork)-/.exec(id)||[])[1]||(/^salmon/.test(id)?'fish':null);
+function usualWeek(){
+ const m={},add=(meal,n)=>{for(const i of meal?meal.items:[]){const f=St.foodById(i.foodId),cat=f&&BUYFOR(f.id);if(!cat||!n)continue;const o=m[f.id]=m[f.id]||{f,cat,g:0,n:0,p:0},g=i.unit==='g'?+i.qty:i.qty*(f.servingG||100);o.g+=g*n;o.n+=(i.unit==='g'?i.qty/(f.servingG||100):+i.qty)*n;o.p+=St.macros(f,i.qty,i.unit).p*n}};
+ const shake=usual('snacks'),shakes=shake?S.settings.weeklyTarget||0:0;['breakfast','lunch','dinner'].forEach(k=>add(usual(k),5));add(shake,shakes);
+ const list=Object.values(m).filter(o=>o.p>0).sort((a,b)=>b.p-a.p);if(!list.length)return'';
+ const amt=o=>o.cat==='whey'?`${n0(o.n)} scoop${o.n===1?'':'s'}`:o.cat==='eggs'?n0(o.n)+' eggs':U.kg()?`${n0(o.g/1000)} kg`:`${n0(o.g/453.592)} lb`;
+ return`<section class="panel"><div class="ph"><h2>Your usual week</h2><span class="tag">Mon to Fri</span></div>${list.map(o=>`<div class="shop"><div class="sp"><b>${esc(o.f.name.replace(/ \(1 scoop\)$/,''))}</b><p class="fine">${amt(o)}, ${n0(Math.round(o.p))} g protein</p></div><button type="button" class="btn sm" data-a="buy-new" data-buy="${o.cat}" aria-label="Add price for ${esc(o.f.name)}">Add price</button></div>`).join('')}<p class="fine pad">Worked out from your usual meals${shakes?` and ${shakes} shake${shakes===1?'':'s'}`:''}. Add what you paid to see which protein costs you least.</p></section>`}
 function vSpend(){
  const now=St.ymd().slice(0,7),list=St.monthBuys(spendMonth),sum=list.reduce((a,b)=>a+b.paid,0),bud=S.settings.budget,d=St.pd(spendMonth+'-01');
  const groups=[];for(const b of list){const k=St.buyKind(b.cat);let g=groups.find(x=>x.n===k.group);if(!g)groups.push(g={n:k.group,c:k.color,v:0});g.v+=b.paid}groups.sort((a,b)=>b.v-a.v);
@@ -212,9 +273,9 @@ function vSpend(){
  ${sum>0?`<div class="stack" aria-hidden="true">${groups.filter(g=>g.v>0).map(g=>`<i style="flex:${g.v};background:var(--${g.c})"></i>`).join('')}</div><div class="key">${groups.map(g=>`<span style="--c:var(--${g.c})">${g.n} <b>${money(g.v)}</b></span>`).join('')}</div>`:''}
  <button type="button" class="btn hot wide add-buy" data-a="buy-new">Add purchase</button></section>
  <div>${pr.length?`<section class="panel"><div class="ph"><h2>${pr.length>1?'Cheapest protein':'Protein cost'}</h2><span class="fine">per 30 g, last 90 days</span></div>${pr.map(x=>{const k=St.buyKind(x.cat);return`<div class="val"><span>${k.name}</span><span><i style="width:${x.per30/max*100}%;background:var(--${k.color})"></i></span><em>${money2(x.per30)}</em></div>`}).join('')}</section>`:''}
- <section class="panel"><div class="ph"><h2>Purchases</h2></div>${list.map(b=>`<button type="button" class="li btnrow" data-a="buy-edit" data-id="${esc(b.id)}"><div class="sp"><b>${esc(buyName(b))}${buyAmt(b)}</b><p class="fine">${fmtDate(b.date)}</p></div><b>${money(b.paid)}</b></button>`).join('')||`<p class="fine">${S.buys.length?'Nothing logged this month.':'Add what you spend on protein and supplements. You will see the monthly total and which protein costs you least.'}</p>`}</section></div></div>`}
-function buySheet(b){
- const isNew=!b,cur=S.settings.currency||'$';let cat=b?b.cat:'whey',mu=(b&&b.unit)||S.settings.massUnit||U.label(),x=b||{};
+ ${S.buys.length?'':usualWeek()}${!S.buys.length&&usualWeek()?'':`<section class="panel"><div class="ph"><h2>Purchases</h2></div>${list.map(b=>`<button type="button" class="li btnrow" data-a="buy-edit" data-id="${esc(b.id)}"><div class="sp"><b>${esc(buyName(b))}${buyAmt(b)}</b><p class="fine">${fmtDate(b.date)}</p></div><b>${money(b.paid)}</b></button>`).join('')||`<p class="fine">${S.buys.length?'Nothing logged this month.':'Add what you spend on protein and supplements. You will see the monthly total and which protein costs you least.'}</p>`}</section>`}</div></div>`}
+function buySheet(b,pick){
+ const isNew=!b,cur=S.settings.currency||'$';let cat=b?b.cat:pick||'whey',mu=(b&&b.unit)||S.settings.massUnit||U.label(),x=b||{};
  const drew=()=>{const k=St.buyKind(cat);return k.amt?`<div><label class="lbl" for="ba">${k.amt==='mass'?'Amount':k.amt==='g'?'Amount (g)':`How many ${k.unit}`}</label><div class="amt"><input id="ba" inputmode="decimal" value="${x.amt||''}">${k.amt==='mass'?`<div class="seg small" role="radiogroup" aria-label="Unit">${['kg','lb'].map(u=>`<button type="button" role="radio" aria-checked="${mu===u}" data-mu="${u}">${u}</button>`).join('')}</div>`:''}</div></div>`:`<div><label class="lbl" for="bp">Protein in it, g (optional)</label><input id="bp" inputmode="decimal" value="${x.p||''}"></div>`};
  sheet(isNew?'Add purchase':'Edit purchase',`<p class="lbl">What did you buy?</p><div class="chips" role="radiogroup" aria-label="What did you buy?">${D.BUYS.map(k=>`<button type="button" class="chip" role="radio" aria-checked="${k.id===cat}" data-cat="${k.id}">${k.name}</button>`).join('')}</div>
   <div id="bo"></div><div class="grid2"><div><label class="lbl" for="bv">Paid (${esc(cur)})</label><input id="bv" inputmode="decimal" value="${x.paid??''}"></div><div id="bm">${drew()}</div></div>
@@ -247,8 +308,15 @@ function vTrain(){
  const seg=`<div class="seg" role="tablist">${[['plan','Plan'],['history','History']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${trainTab===k}" data-a="ttab" data-k="${k}">${l}</button>`).join('')}</div>`;
  let h=`<h1 class="title">Train</h1>${seg}`;
  if(trainTab==='history'){
-  if(!S.sessions.length)return h+`<section class="empty"><div class="big-num">0</div><p>No workouts yet. Your first finished session shows up here.</p></section>`;
-  return h+`<section class="panel flat">${S.sessions.map(s=>`<button type="button" class="li btnrow" data-a="session" data-id="${esc(s.id)}"><span class="letter-b">${esc(s.day)}</span><div class="sp"><b>${esc(s.title||'Workout '+s.day)}</b><p class="fine">${fmtDate(s.date)} · ${St.sessionSets(s)} sets · ${dur(St.sessionDuration(s))}${s.migrated?' · imported':''}</p></div><span class="chev">›</span></button>`).join('')}</section>`}
+  const now=St.ymd().slice(0,7),first=S.sessions.reduce((a,s)=>s.date<a?s.date:a,now).slice(0,7),list=S.sessions.filter(s=>s.date.slice(0,7)===histMonth),d1=St.pd(histMonth+'-01'),n=new Date(d1.getFullYear(),d1.getMonth()+1,0).getDate();
+  const name=d1.toLocaleDateString(undefined,d1.getFullYear()===new Date().getFullYear()?{month:'long'}:{month:'long',year:'numeric'}),mon=St.weekStart();
+  let cal=Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);return`<span aria-hidden="true">${esc(d.toLocaleDateString(undefined,{weekday:'narrow'}))}</span>`}).join('')+'<i></i>'.repeat((d1.getDay()+6)%7);
+  for(let d=1;d<=n;d++){const k=histMonth+'-'+String(d).padStart(2,'0'),s=list.filter(x=>x.date===k);cal+=s.length?`<button type="button" data-a="session" data-id="${esc(s[0].id)}" aria-label="${esc(fmtDate(k))}, workout ${esc(s.map(x=>x.day).join(' and '))}">${esc(s.map(x=>x.day).reverse().join(''))}</button>`:`<i class="${k===St.ymd()?'now':k>St.ymd()?'f':''}">${d}</i>`}
+  h+=`<div class="cols"><section><div class="mnav"><button type="button" class="icon-btn bare" data-a="hmon" data-n="-1" aria-label="Previous month" ${histMonth<=first?'disabled':''}>‹</button><h2>${esc(name)}</h2><button type="button" class="icon-btn bare" data-a="hmon" data-n="1" aria-label="Next month" ${histMonth>=now?'disabled':''}>›</button></div><div class="cal">${cal}</div>`;
+  if(!list.length)return h+`<p class="lede">${S.sessions.length?`No workouts in ${esc(name)}.`:'No workouts yet. Your first finished session shows up here.'}</p></section></div>`;
+  const ds=list.map(St.sessionDuration).sort((a,b)=>a-b),mins=Math.round((ds[ds.length>>1]+ds[(ds.length-1)>>1])/2/6e4);
+  h+=`<dl class="stats"><div><dt>Workouts</dt><dd>${list.length}</dd></div><div><dt>Usual time</dt><dd>${mins}<small>min</small></dd></div><div><dt>Volume</dt><dd>${Math.round(+U.show(list.reduce((a,s)=>a+St.sessionVolume(s),0))||0).toLocaleString()}<small>${U.label()}</small></dd></div></dl></section>`;
+  return h+`<section class="panel flat">${list.map(s=>`<button type="button" class="li btnrow" data-a="session" data-id="${esc(s.id)}"><span class="letter-b">${esc(s.day)}</span><div class="sp"><b>${esc(s.title||'Workout '+s.day)}</b><p class="fine">${fmtDate(s.date)} · ${St.sessionSets(s)} sets · ${dur(St.sessionDuration(s))}${s.migrated?' · imported':''}</p></div><span class="chev">›</span></button>`).join('')}</section></div>`}
  const nd=St.nextDay();
  h+=`<section class="panel first"><div class="ph"><h2>Plan your week</h2><span class="num-l">${weekModel().count}<small>/${S.settings.weeklyTarget}</small></span></div>${weekStrip(true)}<p class="fine">Tap days you expect to train. Workouts run A, B, C in order, so none gets skipped.</p><button type="button" class="btn ask" data-a="ask" data-k="train">Ask AI about my plan</button></section>`;
  h+='<div class="cols3">'+S.program.days.map((d,di)=>{const exs=d.slots.map((id,ix)=>({ex:St.exById((S.program.subs||{})[d.id+':'+ix]||id),ix,sub:!!(S.program.subs||{})[d.id+':'+ix],orig:id}));
@@ -624,12 +692,15 @@ async function act(a,b){
  case'ftab':foodTab=b.dataset.k;if(foodTab==='spend')spendMonth=St.ymd().slice(0,7);return render();
  case'supp-tick':{const x=St.suppById(b.dataset.id),y=scrollY;const on=await St.toggleSupp(x.id,St.ymd());buzz();render();scrollTo(0,y);const f=view.querySelector(`.tick[data-id="${CSS.escape(x.id)}"]`);if(f)f.focus({preventScroll:true});return toast(on?`${x.name} taken`:`${x.name} unticked`)}
  case'supp-edit':return suppSheet(St.suppById(b.dataset.id));case'supp-new':return suppSheet();case'ask':return askSheet(b.dataset.k);
- case'buy-new':return buySheet();case'buy-edit':return buySheet(S.buys.find(x=>x.id===b.dataset.id));case'budget':return budgetSheet();
+ case'buy-new':return buySheet(null,b.dataset.buy);case'buy-edit':return buySheet(S.buys.find(x=>x.id===b.dataset.id));case'budget':return budgetSheet();
  case'mon':{const d=St.pd(spendMonth+'-01');d.setMonth(d.getMonth()+(+b.dataset.n));const k=St.ymd(d).slice(0,7),n=St.ymd().slice(0,7);spendMonth=k>n?n:k;return render()}
  case'backup':return backup();case'backup-later':S.settings.backupSnooze=Date.now()+7*St.DAY;await St.kv('settings',S.settings);return render();case'go-progress':return go('progress');
  case'weigh':return weighSheet();
  case'start':{if(S.active){go('train');return}unlockAudio();St.startSession(b.dataset.d);summaryId=null;go('train');window.scrollTo(0,0);return}
- case'ttab':trainTab=b.dataset.k;return render();
+ case'ttab':trainTab=b.dataset.k;histMonth=St.ymd().slice(0,7);return render();
+ case'hmon':{const d=St.pd(histMonth+'-01');d.setMonth(d.getMonth()+(+b.dataset.n));histMonth=St.ymd(d).slice(0,7);return render()}
+ case'btab':bodyTab=b.dataset.k;return render();case'liftset':liftSet=b.dataset.k;return render();case'muscle':return muscleSheet(b.dataset.k);
+ case'go-body':bodyTab='recovery';return go('body');case'go-lift':progEx=b.dataset.ex;return go('progress');
  case'plan':{const k=b.dataset.k;if(St.pd(k)<St.pd(St.ymd()))return;if(S.plan[k])delete S.plan[k];else S.plan[k]=true;await St.kv('plan',S.plan);return render()}
  case'session':return sessionSheet(b.dataset.id);
  case'exsheet':return exSheet(b.dataset.ex,b.dataset.day,b.dataset.ix!=null?+b.dataset.ix:undefined);
@@ -699,7 +770,7 @@ view.addEventListener('focusin',e=>{if(e.target.matches('input.big'))e.target.se
 view.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input.big')){e.preventDefault();e.target.blur()}});
 
 /* ---------- routing + render ---------- */
-const ROUTES=['today','train','food','progress'];
+const ROUTES=['today','train','body','food','progress'];
 function go(r){if(location.hash!=='#'+r)location.hash='#'+r;else{route=r;render()}}
 window.addEventListener('hashchange',()=>{const r=location.hash.slice(1);route=ROUTES.includes(r)?r:'today';closeSheet();render();scrollTo(0,0)});
 let focusOn=false;
@@ -708,7 +779,8 @@ function render(){
  document.querySelectorAll('.tabs a').forEach(a=>{const on=a.dataset.r===route;a.classList.toggle('on',on);a.setAttribute('aria-current',on?'page':'false')});
  document.querySelector('.tabs a[data-r=train]').classList.toggle('live',!!S.active);
  const f=route==='train'&&!!S.active&&!summaryId;if(document.documentElement.classList.toggle('focus',f)!==focusOn){focusOn=f;themeColor()}
- view.innerHTML=route==='train'?vTrain():route==='food'?vFood():route==='progress'?vProgress():vToday();
+ stopMap();view.innerHTML=route==='train'?vTrain():route==='food'?vFood():route==='progress'?vProgress():route==='body'?vBody():vToday();
+ const cs=view.querySelectorAll('canvas[data-body]');if(cs.length){const r=M.recovery();cs.forEach(c=>M.drawBody(c,c.dataset.body,r))}startMap();
  drawTimer();keepAwake();
 }
 async function boot(){
