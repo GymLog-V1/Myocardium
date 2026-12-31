@@ -124,8 +124,9 @@ const U={
 
 /* ---------- training logic ---------- */
 const finished=()=>S.sessions;
-function nextDay(){
- const days=S.program.days;const last=S.sessions.find(s=>days.some(d=>d.id===s.day));
+const planId=()=>S.program.plan||'gym'; // logs from before plans existed belong to the gym plan
+function nextDay(){ // each plan keeps its own place in A, B, C
+ const days=S.program.days,pl=planId();const last=S.sessions.find(s=>(s.plan||'gym')===pl&&days.some(d=>d.id===s.day));
  if(!last)return days[0];const i=days.findIndex(d=>d.id===last.day);return days[(i+1)%days.length];
 }
 function lastPerf(exId,skipId){ // most recent finished session item for this exact exercise
@@ -161,7 +162,7 @@ const isFree=(ex,ws)=>ex.kind==='bodyweight'&&!ws.some(x=>x.w>0);
 const topReps=ws=>Math.max(0,...ws.map(x=>x.r||0));
 function startSession(dayId,date){
  const d=dayById(dayId);if(!d)return null;
- const s={id:uid('w'),day:d.id,title:d.title,date:date||ymd(),startedAt:Date.now(),pausedMs:0,pausedAt:null,finishedAt:null,note:'',
+ const s={id:uid('w'),day:d.id,plan:S.program.days.includes(d)?planId():undefined,title:d.title,date:date||ymd(),startedAt:Date.now(),pausedMs:0,pausedAt:null,finishedAt:null,note:'',
   items:d.slots.map((slot,ix)=>{const subId=(S.program.subs||{})[d.id+':'+ix];const id=subId||slot;const ex=exById(id);const pr=S.prog[id]||{};const last=lastPerf(id);
    const lw=last?workSets(last.it):[];
    return{id:uid('i'),ex:id,orig:slot,sub:!!subId,sets:Array.from({length:ex.sets},(_,j)=>({id:uid('s'),kind:'work',w:pr.ww!=null?pr.ww:(lw[j]||lw[lw.length-1]||{}).w??null,r:null,done:false}))}})};
@@ -306,7 +307,7 @@ async function restore(b){ // replaces everything with the backup's contents
 }
 async function resetAll(){for(const s of STORES)await DB.clear(s);await load()}
 
-window.FORM_STORE={S,DB,kv,U,uid,ymd,pd,num,clone,exById,allExercises,pickable,incFor,load,nextDay,lastPerf,history,workSets,bestOf,e1rm,evaluate,dayById,isFree,topReps,
+window.FORM_STORE={S,DB,kv,U,uid,ymd,pd,num,clone,exById,allExercises,pickable,incFor,load,planId,nextDay,lastPerf,history,workSets,bestOf,e1rm,evaluate,dayById,isFree,topReps,
  startSession,saveActive,finishSession,decideRec,sessionVolume,sessionSets,sessionDuration,weekStart,weekSessions,
  foodById,macros,dayEntries,dayTotals,dayType,targetsFor,addEntry,delEntry,entryFrom,logMeal,suppById,tookOn,suppLeft,suppPace,toggleSupp,saveSupps,setStock,buyKind,buyFacts,saveBuy,delBuy,monthBuys,proteinPrices,backupDue,DAY,exportData,validateBackup,restore,resetAll,matchEx};
 })();

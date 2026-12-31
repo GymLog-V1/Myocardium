@@ -150,6 +150,17 @@ li:first-child>.exrow,.exrow:first-child:not(li>*){border-top:0}
 .exrow b{display:block;font-weight:600;line-height:1.3}.exrow .fine{display:block;margin:1px 0 0}
 .exrow[aria-current] b{text-decoration:underline;text-decoration-color:var(--hot);text-decoration-thickness:3px;text-underline-offset:4px}
 
+/* choose a plan */
+.mine,.mine:first-child{border-top:0}.note-a.first{margin-top:10px}.mine{padding:0 0 18px;min-height:44px}.mine b{font:400 26px/1.15 var(--disp)}.mine .link{flex:none}.mine .fine{margin:2px 0 0}
+.me{display:flex;align-items:center;gap:14px;padding:0 0 16px}.me .kpi{font-size:44px;white-space:nowrap}.me .fine{flex:1;margin:0}.me .link{min-height:44px}
+.pick{border-top:1px solid var(--line);padding:20px 0 26px;display:flex;flex-direction:column}.pick h2{font:400 30px/1.12 var(--disp)}.pick.best h2{font-size:42px;color:var(--brand)}.pick .lede{margin:6px 0 0}.pick .btn{margin-top:auto}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.tags span{font-size:13px;font-weight:650;border-radius:99px;padding:3px 10px;background:var(--surface2)}.tags .hotp{background:var(--hot);color:var(--hot-ink)}
+.mk{display:flex;gap:3px;height:10px;margin:14px 0 6px}.mk i{border-radius:3px;background:var(--c)}.m0{--c:var(--p20)}.m1{--c:var(--ochre)}.m2{--c:var(--sage)}
+.mkt{display:flex;flex-wrap:wrap;gap:2px 14px;margin:0}.mkt span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px}
+.pdays{list-style:none;margin:14px 0 16px;padding:0}.pdays li{display:flex;align-items:baseline;gap:12px;padding:3px 0}.pdays b{font:400 20px/1.2 var(--disp);color:var(--brand);width:14px}
+.use{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));background:var(--bg);margin:10px 0 calc(-24px - env(safe-area-inset-bottom));padding:12px 0 calc(16px + env(safe-area-inset-bottom))}
+@media (min-width:860px){.picks{display:grid;grid-template-columns:1fr 1fr;gap:0 64px}.pick.best{grid-column:1/-1}.pick.best .btn{align-self:flex-start;width:auto;min-width:280px}}
+
 /* workout: one set at a time */
 .focus body{padding-bottom:0}
 .focus .tabs{display:none}
