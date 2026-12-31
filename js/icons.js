@@ -39,12 +39,32 @@ const ICONS={
  'hanging-leg-raise': P('M4 4h24')+P('M13 4v4M19 4v4')+C(16,10,2.2)+P('M16 13v7h8M16 20l8 0'),
  'plank':        P('M3 26h26')+C(25,17,2.2)+P('M22 18L6 23M21 18v8M6 23v3'),
  'lunge':        C(14,5)+P('M14 8v9l6 2v7M14 17l-6 4v5')+db(9,15,0)+P('M8 13v4'),
+ 'push-up':      P('M3 26h26')+C(25,13,2.2)+P('M22 15L5 24M21 15.5V26'),
+ 'incline-push-up': P('M3 27h26M19 27v-8h9')+C(24,7.5,2.2)+P('M21 10L6 26M20 11l2.5 8'),
+ 'decline-push-up': P('M3 27h26M3 27v-9h7v9')+C(26,17,2.2)+P('M23 18L6 16M21 18v9'),
+ 'diamond-push-up': P('M3 26h26')+C(25,13,2.2)+P('M22 15L5 24M21 15.5l-4 4.5 3 6'),
+ 'pike-push-up': P('M3 27h26')+C(20.5,20,2.2)+P('M6 27l8-18 10 9v9'),
+ 'dip':          P('M4 14h7M21 14h7M7 14v13M25 14v13')+C(16,6,2.2)+P('M16 9v9l-3 4 3 4M16 10l-7 1v3M16 10l7 1v3'),
+ 'chin-up':      P('M4 5h24M12 5v7l4 3M20 5v7l-4 3')+C(16,9,2)+P('M16 15v8l-3 4M16 23l3 4'),
+ 'inverted-row': P('M9 5v22M5 7h22M3 27h26')+C(24.5,14,2.2)+P('M22 16L4 25M20 17V7'),
+ 'air-squat':    C(14,6)+P('M13.5 9L10 18l9 1-1 8M14 11l10 1M15 27h6'),
+ 'reverse-lunge':C(16,5)+P('M16 8v10l6 1v8M16 18l-4 6-7 2M16 11l3 4'),
+ 'split-squat':  C(18,5)+P('M18 8v10l5 1v8M18 18l-6 4-6-3M3 19h7v8M18 11l3 4'),
+ 'jump-squat':   C(16,5)+P('M16 8v9l-4 4 2 4M16 17l4 4-2 4M16 10l-6-4M16 10l6-4M10 29h12'),
+ 'single-leg-bridge': P('M3 27h26')+C(6,23.5,2.2)+P('M9 24l9-7 5 2v8M18 17l9-7'),
+ 'slider-leg-curl': P('M3 27h26M22 25h7')+C(6,23.5,2.2)+P('M9 24l8-6 9 6')+P('M15 10h8M20 7l3 3-3 3'),
+ 'single-leg-calf': P('M5 27h9M14 27v-4h9v4h5')+C(18,4.5,2.2)+P('M18 7v13l2 3M18 14l-4 3 1 4M18 9l6 3'),
+ 'side-plank':   P('M3 27h26')+C(24.5,12,2.2)+P('M22 14L4 26M20 15.5V27M19 16V5'),
+ 'hollow-hold':  P('M3 27h26')+C(6.5,17,2.2)+P('M9 19q6 7 11 4l8-5M10 20l7-3'),
+ 'sit-up':       P('M3 27h26')+C(9,11,2.2)+P('M10 14l4 11 6-9 5 11M11 16l7 0'),
+ 'burpee':       C(9,6,2.2)+P('M9 9v8l-2 5M9 17l3 5M9 11L5 6M9 11l4-5M3 27h26')+C(27,18,2)+P('M25 20l-9 5M24 20.5V27'),
+ 'mountain-climber': P('M3 27h26')+C(25,11,2.2)+P('M22 13l-9 5-9 8M21 14v13M13 18l5 1-2 5'),
  'generic':      P('M9 9v14M23 9v14M5 12v8M27 12v8M9 16h14'),
 };
 /* muscle groups: colour token + label */
 const GROUPS={
  quads:{label:'Quads & glutes'}, chest:{label:'Chest'}, back:{label:'Back & lats'}, shoulders:{label:'Shoulders'},
- arms:{label:'Arms'}, hams:{label:'Hamstrings'}, core:{label:'Calves & core'}
+ arms:{label:'Arms'}, hams:{label:'Hamstrings'}, core:{label:'Calves & core'}, cardio:{label:'Whole body'}
 };
 window.FORM_ICONS={ICONS,GROUPS,
  svg:(key)=>`<svg viewBox="0 0 32 32" aria-hidden="true">${ICONS[key]||ICONS.generic}</svg>`};

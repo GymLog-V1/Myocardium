@@ -22,7 +22,7 @@ Data saved by the earlier version of this app (`gymlog-v1` in localStorage) is i
 - `index.html`: the app shell
 - `css/app.css`: the design system, light and dark
 - `js/icons.js`: exercise glyphs
-- `js/defaults.js`: app name, exercise library, A/B/C plan, food estimates, default settings
+- `js/defaults.js`: app name, exercise library, A/B/C plan, bodyweight moves and the two no-gym workouts (H and P, outside the A/B/C order), food estimates, default settings
 - `js/store.js`: storage, migration, progression and nutrition logic
 - `js/muscles.js`: which muscles each lift trains, and the recovery estimate behind the Body tab
 - `body/`: still pictures of the body (one per colour) and `parts.png`, which marks where each muscle is, so the map shows at once and offline

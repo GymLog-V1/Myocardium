@@ -43,15 +43,46 @@ const EXERCISES=[
  E('plank','Plank (seconds)','core','plank',3,30,60,45,'bodyweight',[]),
  E('db-overhead-triceps','Dumbbell Overhead Triceps Extension','arms','overhead-triceps',3,10,12,60,'iso',[]),
  E('db-rear-delt-fly','Bent-Over Dumbbell Rear-Delt Fly','shoulders','rear-delt-fly',3,12,15,60,'iso',[]),
- E('ball-leg-curl','Stability-Ball Leg Curl','hams','leg-curl',3,10,15,60,'bodyweight',[]),
+];
+// Bodyweight moves: no equipment, or just a bar, a bench or a chair. how: a short cue. next: a harder move to try once every set reaches the top of the range.
+const B=(id,name,group,sets,lo,hi,rest,how,next,aliases=[])=>({...E(id,name,group,id,sets,lo,hi,rest,'bodyweight',aliases),how,next});
+EXERCISES.push(
+ B('push-up','Push-Up','chest',3,8,20,90,'Hands just wider than your shoulders, body in one straight line. Lower until your chest is just above the floor.','decline-push-up',['push ups','pushups','press up']),
+ B('incline-push-up','Incline Push-Up','chest',3,8,20,90,'The easier version. Hands on a bench, sofa or counter that will not move, body straight, chest to the edge.','push-up'),
+ B('decline-push-up','Feet-Elevated Push-Up','chest',3,8,15,90,'Feet on a chair or bench, hands on the floor. Keep your hips level with your shoulders and heels.','',['decline push up']),
+ B('diamond-push-up','Close-Grip Push-Up','arms',3,6,15,90,'Hands close together under your chest, elbows near your sides. Go wider if your wrists complain.','',['diamond push up']),
+ B('dip','Parallel-Bar Dip','chest',3,6,12,120,'Lower until your upper arms are about level with the floor, then press up. Stop higher if the front of your shoulder hurts.','',['dips']),
+ B('pike-push-up','Pike Push-Up','shoulders',3,5,12,90,'Hips high, like an upside-down V. Lower the top of your head towards the floor, then press back up.',''),
+ B('chin-up','Chin-Up','back',3,5,10,120,'Palms facing you, hands shoulder-width. Start from straight arms and pull until your chin is over the bar.','',['chin ups']),
+ B('inverted-row','Inverted Row','back',3,8,15,90,'Hang under a fixed low bar with your heels on the floor and body straight. Pull your chest to the bar. Bend your knees to make it easier.','pull-up',['ring row']),
+ B('air-squat','Bodyweight Squat','quads',3,15,25,60,'Feet about shoulder-width, whole foot down. Sit down and back as deep as you can with control, then stand tall.','split-squat',['air squat']),
+ B('reverse-lunge','Reverse Lunge (each side)','quads',3,8,15,75,'Step back and lower until your back knee is just above the floor. Push up through the front foot.','split-squat'),
+ B('split-squat','Bulgarian Split Squat (each side)','quads',3,8,15,90,'Back foot on a chair or bench, most of your weight on the front foot. Lower straight down.',''),
+ B('jump-squat','Jump Squat','quads',3,6,12,90,'Squat, jump, and land softly with bent knees. Reset before each one. Stop when the jumps get lower.',''),
+ B('single-leg-bridge','Single-Leg Glute Bridge (each side)','quads',3,8,15,60,'On your back, one foot down and the other leg up. Push through the heel until hip and knee are in line, without arching your back.','slider-leg-curl'),
+ B('slider-leg-curl','Sliding Leg Curl','hams',3,6,12,75,'On your back, heels on a towel on a smooth floor. Lift your hips, slide your heels out slowly, then pull them back in.','',['hamstring slider']),
+ B('single-leg-calf','Single-Leg Calf Raise (each side)','core',3,10,20,45,'Ball of one foot on a step, hand on a wall for balance. Drop your heel, then rise as high as you can.',''),
+ B('side-plank','Side Plank (seconds each side)','core',3,20,45,45,'Elbow under your shoulder, hips up, body in one line from head to feet.',''),
+ B('hollow-hold','Hollow Hold (seconds)','core',3,15,40,45,'On your back, lift your shoulders and legs a little. Your lower back stays pressed into the floor. Bend your knees if it lifts.','hanging-leg-raise'),
+ B('sit-up','Sit-Up','core',3,12,25,45,'Knees bent, roll up one part of your back at a time, and lower slowly. Do not pull on your neck.','hollow-hold',['sit ups']),
+ B('burpee','Burpee','cardio',3,8,15,90,'Hands down, feet back to a plank, chest to the floor, feet in, then a small jump. Step instead of jumping to make it easier.','',['burpees']),
+ B('mountain-climber','Mountain Climber (seconds)','cardio',3,20,45,45,'Start in a plank and bring one knee at a time towards your chest. Keep your hips low and shoulders over your hands.',''),
+);
+Object.assign(EXERCISES.find(e=>e.id==='pull-up'),{how:'Palms facing away. Start from straight arms and pull until your chin is over the bar. Not there yet? Step up from a chair and lower slowly.'});
+Object.assign(EXERCISES.find(e=>e.id==='hanging-leg-raise'),{how:'Hang still and lift your legs without swinging. Bend your knees to make it easier.'});
+Object.assign(EXERCISES.find(e=>e.id==='plank'),{how:'Elbows under your shoulders, body in one line. Stop when your hips start to sag.',next:'hollow-hold'});
+// Workouts for days without a gym. They sit outside the A, B, C order, so doing one never moves it on.
+const FREE=[
+ {id:'H',title:'Full Body, No Equipment',need:'Only floor space. Nothing here trains your back directly, because that needs something to pull on.',slots:['push-up','reverse-lunge','pike-push-up','single-leg-bridge','plank','mountain-climber','burpee']},
+ {id:'P',title:'Pull-Up Bar + Bodyweight',need:'A pull-up bar, a low bar, parallel bars and a bench. Many outdoor workout parks have them all.',slots:['pull-up','decline-push-up','split-squat','inverted-row','dip','single-leg-calf','hanging-leg-raise']},
 ];
 // What to do when the equipment is taken: same muscles, different equipment, and never a lift already in that workout. Editable per exercise.
 const BACKUPS={
  'back-squat':'leg-press','incline-db-press':'machine-chest-press','chest-supported-row':'seated-cable-row','rdl':'leg-curl','db-lateral-raise':'cable-lateral-raise','triceps-pressdown':'db-overhead-triceps','curl':'hammer-curl','standing-calf':'seated-calf',
- 'deadlift':'rdl','seated-db-press':'overhead-press','lat-pulldown':'pull-up','leg-curl':'ball-leg-curl','machine-chest-press':'flat-db-press','cable-lateral-raise':'db-lateral-raise','incline-db-curl':'curl','cable-crunch':'hanging-leg-raise',
+ 'deadlift':'rdl','seated-db-press':'overhead-press','lat-pulldown':'pull-up','leg-curl':'slider-leg-curl','machine-chest-press':'flat-db-press','cable-lateral-raise':'db-lateral-raise','incline-db-curl':'curl','cable-crunch':'hanging-leg-raise',
  'leg-press':'lunge','flat-db-press':'machine-chest-press','seated-cable-row':'chest-supported-row','hip-thrust':'rdl','rear-delt-fly':'db-rear-delt-fly','overhead-triceps':'db-overhead-triceps','hammer-curl':'curl','seated-calf':'standing-calf',
- 'front-squat':'leg-press','lunge':'leg-extension','leg-extension':'lunge','bench-press':'flat-db-press','pull-up':'lat-pulldown','overhead-press':'seated-db-press','hanging-leg-raise':'cable-crunch','plank':'hanging-leg-raise',
- 'db-overhead-triceps':'triceps-pressdown','db-rear-delt-fly':'rear-delt-fly','ball-leg-curl':'leg-curl',
+ 'front-squat':'leg-press','lunge':'leg-extension','leg-extension':'lunge','bench-press':'flat-db-press','pull-up':'lat-pulldown','overhead-press':'seated-db-press','hanging-leg-raise':'cable-crunch','plank':'hollow-hold',
+ 'db-overhead-triceps':'triceps-pressdown','db-rear-delt-fly':'rear-delt-fly',
 };
 const PROGRAM={days:[
  {id:'A',title:'Squat + Incline Bench',slots:['back-squat','incline-db-press','chest-supported-row','rdl','db-lateral-raise','triceps-pressdown','curl','standing-calf']},
@@ -120,5 +151,5 @@ const BUYS=[
 ];
 const SETTINGS={currency:'$',budget:null,awake:true,schema:1,units:'kg',theme:'light',weeklyTarget:3,sound:true,vibrate:true,
  targets:{train:{kcal:2400,p:180},rest:{kcal:2250,p:160}},increments:INCREMENTS,mealSplit:{breakfast:.3,lunch:.3,dinner:.3,snacks:.1}};
-window.FORM_DEFAULTS={APP_NAME,EXERCISES,BACKUPS,PROGRAM,FOODS,TEMPLATE,SHAKE,SUPPS,BUYS,SETTINGS};
+window.FORM_DEFAULTS={APP_NAME,EXERCISES,BACKUPS,PROGRAM,FREE,FOODS,TEMPLATE,SHAKE,SUPPS,BUYS,SETTINGS};
 })();
