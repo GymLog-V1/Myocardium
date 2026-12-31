@@ -31,7 +31,7 @@ const current=()=>byId(St.planId())||PLANS[0];
 
 /* ---------- the person ---------- */
 const GOALS=[['muscle','Build muscle'],['fit','Get fitter'],['keep','Stay in shape']],PLACES=[['gym','Gym'],['home','No gym']],LEVELS=[['new','New'],['some','Some'],['year','Over a year']];
-function profile(){const p=S.settings.profile,w=S.weights[0];return p&&p.cm&&w?{...p,kg:w.kg,bmi:w.kg/(p.cm/100)**2}:null}
+function profile(){const p=S.settings.profile,w=S.weights[0];return p&&p.cm&&p.goal&&p.place&&p.level&&w?{...p,kg:w.kg,bmi:w.kg/(p.cm/100)**2}:null}
 /* The suggestion. Where you train and sore joints come first, then BMI at the two ends of the adult scale (under 18.5, 30 and over), then the goal.
    BMI can't tell muscle from fat, so someone who has lifted for over a year is not steered away from anything by a high one. */
 const heavyFor=p=>p.bmi>=30&&p.level!=='year',gentle=p=>!!(p.joints||heavyFor(p)||p.level==='new');

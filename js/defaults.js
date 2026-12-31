@@ -112,6 +112,14 @@ const FOODS=[
  F('beef-raw','Beef mince, 90% lean (raw)','100g',176,20,150,'raw'),
  F('pork-cooked','Pork loin, lean (cooked)','100g',173,27.6,150,'cooked'),
  F('pork-raw','Pork loin, lean (raw)','100g',127,22.4,150,'raw'),
+ // for the meal plans
+ F('tuna','Tuna, canned in water (drained)','100g',86,19.4,120,''),
+ F('tofu','Tofu, firm','100g',144,17.3,150,''),
+ F('chickpeas','Chickpeas (cooked)','100g',164,8.9,200,'cooked'),
+ F('black-beans','Black beans (cooked)','100g',132,8.9,200,'cooked'),
+ F('pasta','Pasta (cooked)','100g',158,5.8,200,'cooked'),
+ F('potato','Potatoes (cooked)','100g',87,1.9,200,'cooked'),
+ F('blueberries','Blueberries','100g',57,0.7,80,''),
 ];
 // Weekday template: meal -> [foodId, qty, unit('g'|'serving')]
 const TEMPLATE={
