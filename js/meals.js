@@ -101,8 +101,8 @@ function instead(was,id,meat,plan){
 }
 const usable=x=>x&&MEALS[x.id]&&okMeal(x.id)&&(!hasMeat(x.id)||meats().includes(x.meat));
 function swapFor(date,slot){const f=cfg(),a=((f.once||{})[date]||{})[slot],b=(f.swaps||{})[slot];return usable(a)?a:usable(b)?b:null}
-function baseFor(date){const p=current();return p&&dayOf(p,St.targetsFor(date),meatNow())}
-function planned(date){const p=current();if(!p)return null;const d=baseFor(date),out={};for(const s of SLOTS){const x=swapFor(date,s);out[s]=x?instead(d[s],x.id,x.meat,p):d[s]}return out}
+function baseFor(date,t){const p=current();return p&&dayOf(p,t||St.targetsFor(date),meatNow())}
+function planned(date,t){const p=current();if(!p)return null;const d=baseFor(date,t),out={};for(const s of SLOTS){const x=swapFor(date,s);out[s]=x?instead(d[s],x.id,x.meat,p):d[s]}return out}
 async function swap(date,slot,id,meat,every,wasEvery){
  const f=cfg(),was=St.clone(f),once=St.clone(f.once||{}),swaps={...f.swaps},x={id,meat:hasMeat(id)?meat:null};
  const base=baseFor(date)[slot];if(every){if(id===base.id&&x.meat===base.meat)delete swaps[slot];else swaps[slot]=x;if(once[date])delete once[date][slot]}else{if(wasEvery)delete swaps[slot];(once[date]=once[date]||{})[slot]=x}
