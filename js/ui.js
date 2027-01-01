@@ -1,6 +1,6 @@
 /* Kairos — UI: rendering, interactions, charts, sheets, timer. */
 (function(){
-const St=window.FORM_STORE,{S,U}=St,D=window.FORM_DEFAULTS,I=window.FORM_ICONS,M=window.FORM_MUSCLES,P=window.FORM_PLANS,F=window.FORM_MEALS,A=window.FORM_ART;
+const St=window.FORM_STORE,{S,U}=St,D=window.FORM_DEFAULTS,I=window.FORM_ICONS,M=window.FORM_MUSCLES,P=window.FORM_PLANS,F=window.FORM_MEALS,A=window.FORM_ART,G=window.FORM_SHOP;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const view=$('#view');
@@ -475,6 +475,7 @@ const usual=k=>{const m=F.current()&&F.planned(foodDate)[k];return m?{id:'plan-'
 const ownUsual=k=>S.meals.find(m=>m.id==='tpl-'+k)||S.meals.filter(m=>m.template===k).pop();
 function vFood(){
  if(foodTab==='meals')return vMeals();
+ if(foodTab==='shop'&&F.current())return vShop();
  return`<h1 class="title">Food</h1><div class="seg" role="tablist">${[['diary','Diary'],['supps','Supplements'],['spend','Spending']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${foodTab===k}" data-a="ftab" data-k="${k}">${l}</button>`).join('')}</div>${foodTab==='supps'?vSupps():foodTab==='spend'?vSpend():vDiary()}`}
 function vDiary(){
  if(F.current())return vPlanDiary();
@@ -509,6 +510,7 @@ function vPlanDiary(){
  <div class="cols"><section><div class="lefts">${leftNum(tt.p,tg.p,'g','protein','prot')}${leftNum(tt.kcal,tg.kcal,'','kcal','kcal')}</div>
  <p class="fine f-now"><b>${esc(plan.name)}</b> <button type="button" class="link" data-a="meals-plan">Change plan</button><br>Portions for a ${dt==='train'?'gym':'rest'} day. <button type="button" class="link" data-a="daytype" data-k="${other}">Switch to ${other==='train'?'gym':'rest'} day</button></p>
  ${m?`<section class="f-next ${plan.look}"><div class="f-art" aria-hidden="true">${dish(m)}</div><p class="f-k">${isT?`${slotName(nx)} is next`:slotName(nx)}</p><h2>${esc(inName(m))}</h2><p class="f-l">${esc(F.list(m))}</p><p class="f-l"><b>${macro(m,1)}</b></p><div class="f-bs"><button type="button" class="btn" data-a="plan-log" data-m="${nx}">Log ${slotName(nx).toLowerCase()}</button><button type="button" class="btn f-lite" data-a="plan-swap" data-m="${nx}" aria-label="Swap ${slotName(nx).toLowerCase()}">Swap</button></div><button type="button" class="link f-else" data-a="add" data-m="${nx}">Ate something else?</button></section>`:''}
+ ${isT?shopLink():''}
  <div class="quick"><button type="button" class="btn sm ghost" data-a="copyday">Copy previous day</button><button type="button" class="btn sm ghost" data-a="meals">Saved meals</button></div></section>
  <div class="f-list">${F.SLOTS.filter(k=>k!==nx).map(k=>{const l=es.filter(e=>e.meal===k),x=day[k],nm=slotName(k),t=l.reduce((a,e)=>({kcal:a.kcal+(+e.kcal||0),p:a.p+(+e.p||0)}),{kcal:0,p:0});
   if(l.length)return`<section class="meal"><div class="meal-hd"><h2>${nm}</h2><span>${macro(t)}</span><button type="button" class="link" data-a="add" data-m="${k}" aria-label="Add to ${nm.toLowerCase()}">Add</button></div>${l.map(foodRow).join('')}<button type="button" class="link quiet" data-a="savemeal" data-m="${k}">Save as meal</button></section>`;
@@ -561,6 +563,45 @@ function eatsSheet(){
    if(b.dataset.eat){const k=b.dataset.eat;out.has(k)?out.delete(k):out.add(k);b.setAttribute('aria-pressed',!out.has(k))}
    if('ok' in b.dataset){b.disabled=true;await F.save({off:[...out]});closeSheet();render();toast('Saved')}})});
 }
+/* ---------- groceries ---------- */
+const shopSpan=()=>{const w=G.week().filter(d=>d.on),a=w[0].date,b=w[w.length-1].date,o={month:'short',day:'numeric'};return a===b?fmtDate(a,o):`${fmtDate(a,o)} to ${fmtDate(b,o)}`};
+const shopLeft=()=>G.all().filter(i=>!i.done).length;
+// Ticked food sticks out of the bag: the latest six, each keeping its place
+const inBag=()=>{const L=G.list().filter(i=>i.done),o=Object.keys(F.cfg().shop?.got||{});return o.map((id,n)=>[L.find(i=>i.id===id),n%6]).filter(x=>x[0]).slice(-6)};
+const bagHTML=()=>`<div class="g-bag" aria-hidden="true">${A.item('bagback')}<div class="g-in">${inBag().map(([i,n])=>`<i class="s${n}" data-b="${i.id}">${A.item(i.art)}</i>`).join('')}</div>${A.item('bag')}</div>`;
+const shopCount=()=>{const n=shopLeft(),t=G.all().length;return n?`<p class="f-big">${n}</p><p class="f-sub">${n===t?`thing${t===1?'':'s'} to get`:`of ${t} left to get`}</p>`:`<p class="f-big">Done</p><p class="f-sub">All in the bag</p>`};
+const shopBtn=()=>shopLeft()?'<button type="button" class="btn" data-a="shop-send">Send the list</button>':'<button type="button" class="btn" data-a="ftab" data-k="spend">Add the cost</button>';
+function shopLink(){const t=G.all().length,n=shopLeft();return`<button type="button" class="g-link" data-a="shop"><span class="g-mini">${bagHTML()}</span><span class="sp"><b>Groceries</b><span class="fine">${!n?'Everything is in the bag':n<t?`${n} of ${t} left to get`:`${t} things for ${esc(shopSpan())}`}</span></span><span class="chev" aria-hidden="true">›</span></button>`}
+const shopTile=i=>`<button type="button" class="g-t" data-a="shop-tick" data-id="${i.id}" aria-pressed="${i.done}">${A.item(i.art)}<span class="g-ck" aria-hidden="true">${CHECK}</span><b class="g-q">${esc(i.amount)}</b><span class="g-nm">${esc(i.name)}</span><small>${esc(i.note)}</small></button>`;
+function vShop(){
+ const L=G.list(),w=G.week(),pw=G.plannedWeek(),n=pw.days.length,rest=n-pw.gym,x=G.extras(),pl=(k,t)=>`${k} ${t} day${k===1?'':'s'}`;
+ return`<div class="f-hero g-hero"><div class="hd food"><button type="button" class="icon-btn bare" data-a="ftab" data-k="diary" aria-label="Back to Food">‹</button><h2>Groceries</h2></div>${bagHTML()}
+  <div id="g-n" aria-live="polite">${shopCount()}</div><p class="f-sub g-when">${esc(shopSpan())}</p><div id="g-b">${shopBtn()}</div></div>
+ <section class="g-week"><h2 class="vh">Days to shop for</h2><div class="g-days">${w.map(d=>{const m=F.planned(d.date).dinner;return`<button type="button" aria-pressed="${d.on}" data-a="shop-day" data-n="${d.wd}" aria-label="${esc(fmtDate(d.date,{weekday:'long'}))}"><span aria-hidden="true">${dish(m)}</span>${esc(fmtDate(d.date,{weekday:'short'}))}</button>`}).join('')}</div>
+ <p class="fine">${pw.gym&&rest?`${pl(pw.gym,'gym')} and ${pl(rest,'rest')}`:pw.gym?pl(pw.gym,'gym'):pl(rest,'rest')}, from your ${esc(F.current().name)} plan. Tap a day to add it or leave it out.</p></section>
+ <div class="g-aisles">${G.aisles(L).map(({k,l,a})=>`<section class="g-a ${k}"><div class="ph"><h2>${l}</h2>${k==='cup'?'<span class="fine">Tick what you have at home</span>':''}</div><div class="g-g">${a.map(shopTile).join('')}</div>${k==='meat'&&n>2?'<p class="fine">Freeze what you won’t cook in the next day or two.</p>':''}</section>`).join('')}
+ <section class="g-a own"><div class="ph"><h2>Anything else</h2></div>${x.map(i=>`<div class="g-x"><button type="button" data-a="shop-tick" data-id="${esc(i.id)}" aria-pressed="${i.done}"><span class="g-ck" aria-hidden="true">${CHECK}</span>${esc(i.n)}</button><button type="button" class="icon-btn bare" data-a="shop-drop" data-id="${esc(i.id)}" aria-label="Remove ${esc(i.n)}">×</button></div>`).join('')}
+  <div class="g-add"><input id="gx" maxlength="60" placeholder="Coffee, dish soap" aria-label="Add something else to the list" autocomplete="off" enterkeyhint="done"><button type="button" class="btn" data-a="shop-add">Add</button></div></section></div>
+ <button type="button" class="g-float" data-a="shop-top" aria-label="Back to the top of the list" tabindex="-1" inert>${bagHTML()}<b>${shopLeft()||CHECK}</b></button>
+ <div id="g-again" ${G.started()?'':'hidden'}><button type="button" class="link" data-a="shop-again">Start a new list</button></div>
+ <p class="fine pad">Amounts are estimates, rounded up. Meat and fish are raw weight, rice, pasta and dal are dry.</p>`;
+}
+// A tick changes only what it touches, so the page stays still under your thumb
+function shopDraw(){
+ const all=G.all();view.querySelectorAll('[data-a=shop-tick]').forEach(b=>{const i=all.find(x=>x.id===b.dataset.id);if(!i)return;b.setAttribute('aria-pressed',i.done);if(i.amount){b.querySelector('.g-q').textContent=i.amount;b.querySelector('small').textContent=i.note}});
+ const n=$('#g-n'),h=shopCount();if(n.innerHTML!==h)n.innerHTML=h;const bb=$('#g-b'),bh=shopBtn();if(bb.innerHTML!==bh)bb.innerHTML=bh;$('#g-again').hidden=!G.started();
+ view.querySelector('.g-float b').innerHTML=shopLeft()||CHECK;const want=inBag();view.querySelectorAll('.g-in').forEach(box=>{box.querySelectorAll('i').forEach(e=>{const k=want.find(([i,s])=>i.id===e.dataset.b&&e.classList.contains('s'+s));if(!k)e.remove()});
+ want.forEach(([i,s])=>{if(!box.querySelector(`[data-b="${i.id}"]`))box.insertAdjacentHTML('beforeend',`<i class="s${s} pop" data-b="${i.id}">${A.item(i.art)}</i>`)})});
+}
+// Once the big bag has scrolled away, a small one follows along
+function shopFloat(){const f=view.querySelector('.g-float');if(!f)return;const on=view.querySelector('.g-hero').getBoundingClientRect().bottom<60;if(f.inert===on){f.inert=!on;f.tabIndex=on?0:-1}}
+addEventListener('scroll',shopFloat,{passive:true});
+async function shopSend(){
+ const t=G.text(`Groceries, ${shopSpan()}`);
+ if(matchMedia('(pointer:coarse)').matches&&navigator.share)try{return await navigator.share({text:t})}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(t);toast('List copied')}catch{sheet('Your list',`<textarea class="g-txt" rows="14" readonly aria-label="Your list">${esc(t)}</textarea>`,sh=>sh.querySelector('textarea').select())}
+}
+async function shopAdd(){const f=$('#gx');if(!f.value.trim())return f.focus();await G.addExtra(f.value);const y=scrollY;render();scrollTo(0,y);$('#gx').focus({preventScroll:true})}
 function swapSheet(slot){
  const date=foodDate,plan=F.current(),base=F.baseFor(date)[slot],was=F.planned(date)[slot],nm=slotName(slot).toLowerCase(),every=!!(F.cfg().swaps||{})[slot];let id=was.id,meat=was.meat||F.meatNow();
  const make=(x,k)=>F.instead(base,x,F.hasMeat(x)?k:null,plan),opts=F.options(slot);if(!opts.includes(base.id))opts.unshift(base.id);
@@ -922,6 +963,11 @@ async function act(a,b){
  case'usual':case'tpl':{b.disabled=true;const added=[],ks=a==='usual'?[b.dataset.m]:['breakfast','lunch','dinner'];for(const k of ks){const m=usual(k);if(m)added.push(...await St.logMeal(m,foodDate,k))}const y=scrollY;render();scrollTo(0,y);return toast(a==='usual'?(b.dataset.m==='snacks'?'Shake added':`Usual ${b.dataset.m} added`):'Usual meals added',async()=>{for(const x of added)await St.delEntry(x.id);render()})}
  case'copyday':{const d=St.pd(foodDate);d.setDate(d.getDate()-1);const prev=St.dayEntries(St.ymd(d));if(!prev.length)return toast('Nothing logged the day before');const added=[];for(const e of prev)added.push(await St.addEntry(Object.assign({},e,{id:undefined,t:undefined,date:foodDate})));render();return toast(`Copied ${added.length} entries`,async()=>{for(const a of added)await St.delEntry(a.id);render()})}
  case'meals':return mealsSheet();
+ case'shop':foodTab='shop';render();return scrollTo(0,0);case'shop-send':return shopSend();case'shop-top':scrollTo({top:0,behavior:'smooth'});return view.querySelector('[data-a=ftab]').focus({preventScroll:true});case'shop-add':return shopAdd();
+ case'shop-tick':await G.tick(b.dataset.id);buzz();return shopDraw();
+ case'shop-day':{const y=scrollY,k=b.dataset.n;if(!await G.toggleDay(+k))return toast('Keep at least one day');render();scrollTo(0,y);return view.querySelector(`[data-a=shop-day][data-n="${k}"]`).focus({preventScroll:true})}
+ case'shop-drop':{const y=scrollY;await G.dropExtra(b.dataset.id);render();return scrollTo(0,y)}
+ case'shop-again':{const undo=await G.again();render();scrollTo(0,0);return toast('New list started',async()=>{await undo();render()})}
  case'meals-plan':foodTab='meals';render();return scrollTo(0,0);case'meals-see':return mealPlanSheet(b.dataset.k);case'meals-size':return sizeSheet();case'meals-eat':return eatsSheet();
  case'meals-stop':{const undo=await F.stop();foodTab='diary';render();scrollTo(0,0);return toast('Meal plan stopped. Your targets stay.',async()=>{await undo();render()})}
  case'plan-swap':return swapSheet(b.dataset.m);
@@ -945,7 +991,7 @@ view.addEventListener('input',e=>{const t=e.target,f=t.dataset.f;if(!f||!S.activ
  if(f==='w')return setVal('w',U.parse(t.value),t);
  const n=Math.round(St.num(t.value));setVal('r',t.value.trim()!==''&&Number.isFinite(n)&&n>=0&&n<1000?n:null,t)});
 view.addEventListener('focusin',e=>{if(e.target.matches('input.big'))e.target.select()});
-view.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input.big')){e.preventDefault();e.target.blur()}});
+view.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='gx'){e.preventDefault();return shopAdd()}if(e.key==='Enter'&&e.target.matches('input.big')){e.preventDefault();e.target.blur()}});
 
 /* ---------- routing + render ---------- */
 const ROUTES=['today','train','body','food','progress'];
