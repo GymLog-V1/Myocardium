@@ -41,6 +41,8 @@ const EXERCISES=[
  E('overhead-press','Overhead Barbell Press','shoulders','overhead-press',3,5,8,150,'upper-bar',['overhead barbell press']),
  E('hanging-leg-raise','Hanging Leg Raise','core','hanging-leg-raise',3,10,15,45,'bodyweight',[]),
  E('plank','Plank (seconds)','core','plank',3,30,60,45,'bodyweight',[]),
+ E('db-overhead-triceps','Dumbbell Overhead Triceps Extension','arms','overhead-triceps',3,10,12,60,'iso',[]),
+ E('db-rear-delt-fly','Bent-Over Dumbbell Rear-Delt Fly','shoulders','rear-delt-fly',3,12,15,60,'iso',[]),
 ];
 // Bodyweight moves: no equipment, or just a bar, a bench or a chair. how: a short cue. next: a harder move to try once every set reaches the top of the range.
 const B=(id,name,group,sets,lo,hi,rest,how,next,aliases=[])=>({...E(id,name,group,id,sets,lo,hi,rest,'bodyweight',aliases),how,next});
@@ -74,6 +76,19 @@ const FREE=[
  {id:'H',title:'Full Body, No Equipment',need:'Only floor space. Nothing here trains your back directly, because that needs something to pull on.',slots:['push-up','reverse-lunge','pike-push-up','single-leg-bridge','plank','mountain-climber','burpee']},
  {id:'P',title:'Pull-Up Bar + Bodyweight',need:'A pull-up bar, a low bar, parallel bars and a bench. Many outdoor workout parks have them all.',slots:['pull-up','decline-push-up','split-squat','inverted-row','dip','single-leg-calf','hanging-leg-raise']},
 ];
+// What to do when the equipment is taken: same muscles, different equipment, best match first. The first one not already in the workout is offered. Moves that need nothing have no entry.
+const BACKUPS={
+ 'back-squat':'leg-press front-squat lunge','front-squat':'leg-press lunge split-squat','leg-press':'lunge leg-extension split-squat','lunge':'split-squat leg-extension',
+ 'leg-extension':'lunge split-squat','hip-thrust':'single-leg-bridge rdl','deadlift':'rdl hip-thrust','rdl':'leg-curl slider-leg-curl',
+ 'leg-curl':'slider-leg-curl rdl','incline-db-press':'machine-chest-press push-up','flat-db-press':'machine-chest-press push-up','machine-chest-press':'flat-db-press push-up',
+ 'bench-press':'flat-db-press machine-chest-press push-up','dip':'machine-chest-press diamond-push-up push-up','seated-db-press':'overhead-press pike-push-up','overhead-press':'seated-db-press pike-push-up',
+ 'chest-supported-row':'seated-cable-row inverted-row','seated-cable-row':'chest-supported-row inverted-row','inverted-row':'seated-cable-row chest-supported-row','lat-pulldown':'pull-up chin-up',
+ 'pull-up':'lat-pulldown inverted-row','chin-up':'lat-pulldown inverted-row','db-lateral-raise':'cable-lateral-raise','cable-lateral-raise':'db-lateral-raise',
+ 'rear-delt-fly':'db-rear-delt-fly','db-rear-delt-fly':'rear-delt-fly','triceps-pressdown':'db-overhead-triceps diamond-push-up','overhead-triceps':'db-overhead-triceps diamond-push-up',
+ 'db-overhead-triceps':'triceps-pressdown diamond-push-up','curl':'hammer-curl incline-db-curl','incline-db-curl':'curl hammer-curl','hammer-curl':'curl incline-db-curl',
+ 'standing-calf':'seated-calf single-leg-calf','seated-calf':'standing-calf single-leg-calf','cable-crunch':'hanging-leg-raise sit-up','hanging-leg-raise':'cable-crunch sit-up',
+ 'split-squat':'lunge reverse-lunge',
+};
 const PROGRAM={days:[
  {id:'A',title:'Squat + Incline Bench',slots:['back-squat','incline-db-press','chest-supported-row','rdl','db-lateral-raise','triceps-pressdown','curl','standing-calf']},
  {id:'B',title:'Deadlift + Shoulder Press',slots:['deadlift','seated-db-press','lat-pulldown','leg-curl','machine-chest-press','cable-lateral-raise','incline-db-curl','cable-crunch']},
@@ -149,5 +164,5 @@ const BUYS=[
 ];
 const SETTINGS={currency:'$',budget:null,awake:true,schema:1,units:'kg',theme:'light',weeklyTarget:3,sound:true,vibrate:true,
  targets:{train:{kcal:2400,p:180},rest:{kcal:2250,p:160}},increments:INCREMENTS,mealSplit:{breakfast:.3,lunch:.3,dinner:.3,snacks:.1}};
-window.FORM_DEFAULTS={APP_NAME,EXERCISES,PROGRAM,FREE,FOODS,TEMPLATE,SHAKE,SUPPS,BUYS,SETTINGS};
+window.FORM_DEFAULTS={APP_NAME,EXERCISES,BACKUPS,PROGRAM,FREE,FOODS,TEMPLATE,SHAKE,SUPPS,BUYS,SETTINGS};
 })();

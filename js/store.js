@@ -38,7 +38,7 @@ const kv=(id,value)=>DB.put('kv',{id,value});
 function exById(id){
  const base=D.EXERCISES.find(e=>e.id===id)||S.customEx.find(e=>e.id===id);
  if(!base)return{id,name:'Unknown exercise',group:'core',icon:'generic',sets:3,lo:8,hi:12,rest:90,kind:'iso'};
- return Object.assign({},base,S.exOverrides[id]||{});
+ return Object.assign({backup:(D.BACKUPS[id]||'').split(' ')[0]},base,S.exOverrides[id]||{});
 }
 const allExercises=()=>[...D.EXERCISES,...S.customEx].map(e=>exById(e.id));
 const pickable=()=>allExercises().filter(e=>!e.archived&&!/shrug/i.test(e.name)); // never offer shrugs
@@ -150,12 +150,12 @@ function evaluate(it,ex){ // double progression across all prescribed working se
   const inc=incFor(ex);return{state:'ready',w:top,to:inc?Math.round((top+inc)*100)/100:top,reps}}
  return{state:'build',w:top,reps};
 }
-// Stalled: the best of the last 3 sessions (top weight, then total reps at it) is no better than what came before.
+// Sessions cut short by a swap (part) don't count. Stalled: the best of the last 3 sessions (top weight, then total reps at it) is no better than what came before.
 function score(it,ex){const ws=workSets(it);if(!ws.length)return null;const w=Math.max(...ws.map(x=>x.w||0));return[w,ws.filter(x=>(x.w||0)===w).slice(0,ex.sets).reduce((a,x)=>a+x.r,0)]}
 const better=(a,b)=>a[0]>b[0]+.01||(Math.abs(a[0]-b[0])<=.01&&a[1]>b[1]);
 function stalled(exId){
  const ex=exById(exId),since=(S.prog[exId]||{}).stallFrom||0;
- const h=history(exId).filter(x=>!x.it.light&&x.s.finishedAt>since).map(x=>score(x.it,ex)).filter(Boolean);
+ const h=history(exId).filter(x=>!x.it.light&&!x.it.part&&x.s.finishedAt>since).map(x=>score(x.it,ex)).filter(Boolean);
  if(h.length<4||!h[0][0])return false;
  const best=l=>l.reduce((a,b)=>better(b,a)?b:a);
  return !better(best(h.slice(0,3)),best(h.slice(3)));
@@ -165,12 +165,48 @@ const dayById=id=>S.program.days.find(d=>d.id===id)||D.FREE.find(d=>d.id===id);
 // Bodyweight work with nothing added is measured in reps (or seconds), not weight.
 const isFree=(ex,ws)=>ex.kind==='bodyweight'&&!ws.some(x=>x.w>0);
 const topReps=ws=>Math.max(0,...ws.map(x=>x.r||0));
+// The weight planned for set j: the working weight, or what that set was last time
+function planW(exId,j=0,skipId){const pr=S.prog[exId]||{};if(pr.ww!=null)return pr.ww;const lp=lastPerf(exId,skipId),w=lp?workSets(lp.it):[];return(w[j]||w[w.length-1]||{}).w??null}
+const freshSets=(exId,n)=>Array.from({length:n},(_,j)=>({id:uid('s'),kind:'work',w:planW(exId,j),r:null,done:false}));
+// Why the planned weight is what it is, in one short line. It only repeats what the rules above did.
+function reason(exId,skipId){
+ const ex=exById(exId),pr=S.prog[exId]||{},lp=lastPerf(exId,skipId),show=w=>`${U.show(w)||0} ${U.label()}`;
+ if(pr.back!=null)return`Lighter this once, after 3 sessions without progress. Back to ${show(pr.back)} next time.`;
+ const free=ex.kind==='bodyweight'&&!planW(exId,0,skipId);
+ if(!lp)return free?'':pr.ww!=null?'The weight you set.':'First time. Pick a weight that leaves about 2 reps in the tank.';
+ const ev=evaluate(lp.it,ex),ws=workSets(lp.it),same=ws.filter(x=>(x.w||0)===ev.w),n=ex.sets,all=n>1?`All ${n} sets`:'Your set',each=n>1?`all ${n} sets reach`:'your set reaches';
+ if(free&&!ev.w){const sec=/seconds/i.test(ex.name)?' seconds':''; // only reps to talk about
+  if(ev.state==='ready')return`${all} hit ${ex.hi}${sec} last time. ${ex.next?`Try ${exById(ex.next).name} when you're ready.`:sec?'Hold a little longer today.':'Add a rep or two today.'}`;
+  return ws.length<n?`You did ${ws.length} of ${n} sets last time.`:`Build up to ${ex.hi}${sec} on ${n>1?`all ${n} sets`:'your set'}. Last time: ${ev.reps.slice(0,n).join(', ')}.`}
+ const diff=pr.ww!=null?pr.ww-ev.w:0;
+ if(Math.abs(diff)>.01){const by=show(Math.abs(diff));
+  return diff>0?(ev.state==='ready'?`Up ${by}. ${all} hit ${ex.hi} last time.`:`Up ${by} from last time, set by you.`):`Down ${by} from last time, set by you.`}
+ if(ev.state==='ready')return ev.to>ev.w?`${all} hit ${ex.hi} last time. You can go up to ${show(ev.to)}.`:`${all} hit ${ex.hi} last time. Add a little when that feels easy.`;
+ const usual=history(exId).find(h=>h.s.id!==skipId);if(usual&&usual.it.light)return'Back to your usual weight after a lighter session.';
+ if(ws.length<n)return`Same weight. You did ${ws.length} of ${n} sets last time.`;
+ if(same.length<n&&same.every(x=>x.r>=ex.hi))return`Same weight. ${same.length} of ${n} sets were at ${show(ev.w)} last time.`;
+ return`Same until ${each} ${ex.hi}. Last time: ${ev.reps.slice(0,n).join(', ')}.`;
+}
+
+/* ---------- backup exercise: swap in the planned alternative when the equipment is taken ---------- */
+// The chosen backup first, then the next best ones, skipping anything already in this workout and, without a gym, anything that needs one.
+function backupOf(exId){const own=exById(exId).backup;if(!own)return null;const a=S.active,here=a?a.items.map(x=>x.ex):[],ok=pickable();
+ const noGym=a&&(D.FREE.some(d=>d.id===a.day)||a.plan==='home');
+ return[own,...(D.BACKUPS[exId]||'').split(' ')].find(id=>id!==exId&&!here.includes(id)&&ok.some(e=>e.id===id&&(!noGym||e.kind==='bodyweight')))||null}
+// Swap item i for another exercise in this workout only. Finished sets stay with the exercise they were done on; only the sets still to do move over.
+function swapEx(i,exId){
+ const L=S.active.items,it=L[i],from=it.ex,left=it.sets.filter(x=>x.kind==='work'&&!x.done).length,kept=it.sets.filter(x=>x.done);
+ const home=it.split&&L.find(x=>x.id===it.split&&x.ex===exId); // going back to the lift these sets came from
+ let cur;
+ if(home){delete home.part;home.sets.push(...freshSets(exId,left));it.sets=kept;if(!kept.length)L.splice(i,1);cur=home}
+ else if(kept.length){it.sets=kept;if(left)it.part=true;cur={id:uid('i'),ex:exId,orig:it.orig,sub:exId!==it.orig,bk:from,split:it.id,sets:freshSets(exId,left||exById(exId).sets)};L.splice(i+1,0,cur)}
+ else{const back=it.bk===exId;Object.assign(it,{ex:exId,sub:exId!==it.orig,skipped:false,sets:freshSets(exId,it.split?left:exById(exId).sets)});if(back)delete it.bk;else it.bk=it.bk||from;delete it.nb;cur=it}
+ S.active.cur=cur.id;S.active.sel=null;return cur;
+}
 function startSession(dayId,date){
  const d=dayById(dayId);if(!d)return null;
  const s={id:uid('w'),day:d.id,plan:S.program.days.includes(d)?planId():undefined,title:d.title,date:date||ymd(),startedAt:Date.now(),pausedMs:0,pausedAt:null,finishedAt:null,note:'',
-  items:d.slots.map((slot,ix)=>{const subId=(S.program.subs||{})[d.id+':'+ix];const id=subId||slot;const ex=exById(id);const pr=S.prog[id]||{};const last=lastPerf(id);
-   const lw=last?workSets(last.it):[];
-   return{id:uid('i'),ex:id,orig:slot,sub:!!subId,sets:Array.from({length:ex.sets},(_,j)=>({id:uid('s'),kind:'work',w:pr.ww!=null?pr.ww:(lw[j]||lw[lw.length-1]||{}).w??null,r:null,done:false}))}})};
+  items:d.slots.map((slot,ix)=>{const subId=(S.program.subs||{})[d.id+':'+ix];const id=subId||slot;return{id:uid('i'),ex:id,orig:slot,sub:!!subId,sets:freshSets(id,exById(id).sets)}})};
  S.active=s;saveActive(true);return s;
 }
 let activeT=null;
@@ -183,7 +219,7 @@ async function doFinish(){
  if(s.pausedAt){s.pausedMs+=Date.now()-s.pausedAt;s.pausedAt=null}
  s.finishedAt=Date.now();
  delete s.cur;delete s.sel; // screen position only, not history
- s.items.forEach(it=>{delete it.nb;it.sets=it.sets.filter(x=>x.done);it.sets.forEach(x=>{delete x.seen})});
+ s.items.forEach(it=>{delete it.nb;delete it.bk;delete it.split;it.sets=it.sets.filter(x=>x.done);it.sets.forEach(x=>{delete x.seen})});
  // records + recommendations, computed against history before this session
  s.prs=[];s.recs=[];
  for(const it of s.items){
@@ -313,6 +349,6 @@ async function restore(b){ // replaces everything with the backup's contents
 async function resetAll(){for(const s of STORES)await DB.clear(s);await load()}
 
 window.FORM_STORE={S,DB,kv,U,uid,ymd,pd,num,clone,exById,allExercises,pickable,incFor,load,planId,nextDay,lastPerf,history,workSets,bestOf,e1rm,evaluate,dayById,isFree,topReps,
- startSession,saveActive,finishSession,decideRec,sessionVolume,sessionSets,sessionDuration,weekStart,weekSessions,
+ planW,reason,backupOf,swapEx,startSession,saveActive,finishSession,decideRec,sessionVolume,sessionSets,sessionDuration,weekStart,weekSessions,
  foodById,macros,dayEntries,dayTotals,dayType,targetsFor,addEntry,delEntry,entryFrom,logMeal,suppById,tookOn,suppLeft,suppPace,toggleSupp,saveSupps,setStock,buyKind,buyFacts,saveBuy,delBuy,monthBuys,proteinPrices,backupDue,DAY,exportData,validateBackup,restore,resetAll,matchEx};
 })();

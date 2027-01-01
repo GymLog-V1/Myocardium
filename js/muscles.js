@@ -25,7 +25,7 @@ const ROLES={
  'seated-db-press':R('front side','triceps'),'db-lateral-raise':R('side','front rear'),'cable-lateral-raise':R('side','front rear'),'rear-delt-fly':R('rear','back side'),
  'curl':R('biceps'),'hammer-curl':R('biceps'),'incline-db-curl':R('biceps'),'triceps-pressdown':R('triceps'),'overhead-triceps':R('triceps'),'cable-crunch':R('abs'),
  // Not in 3D: matched to the closest lift above.
- 'front-squat':R('quads glutes','hams calves'),'lunge':R('quads glutes','hams calves'),'leg-extension':R('quads'),'ball-leg-curl':R('hams','calves'),
+ 'front-squat':R('quads glutes','hams calves'),'lunge':R('quads glutes','hams calves'),'leg-extension':R('quads'),
  'bench-press':R('chest','front triceps'),'pull-up':R('back','rear biceps'),'overhead-press':R('front side','triceps'),
  'db-overhead-triceps':R('triceps'),'db-rear-delt-fly':R('rear','back side'),'hanging-leg-raise':R('abs'),'plank':R('abs'),
  // Bodyweight. Burpees and mountain climbers are mostly conditioning, so they only count as helping.
