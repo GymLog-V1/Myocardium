@@ -28,7 +28,7 @@ const FILTERS=[['all','All'],['classic','Classics'],['short','Short'],['free','N
 function lib(){
  if(wd)return setupPage(wd,false);
  const t=W.todays(),show=w=>filter==='all'||(filter==='short'?W.estMin(W.setup(w.id))<=12:!!w[filter]),list=W.WODS.filter(w=>show(w)&&!(filter==='all'&&w===t));
- const tile=w=>{const l=last(w.id);return`<button type="button" class="wt ${w.look}" data-a="w-see" data-k="${w.id}"><b>${esc(w.name)}</b><span>${meta(w)}</span>${l?`<em>Last ${esc(W.score(l.wod).big)}${l.wod.kind==='amrap'&&l.wod.reps?' + '+l.wod.reps:''}</em>`:''}<i aria-hidden="true">${G.gear(w.art)}</i></button>`};
+ const tile=w=>{const l=last(w.id);return`<button type="button" class="wt ${w.look}" data-a="w-see" data-k="${w.id}"><b>${esc(w.name)}</b><span>${meta(w).replace('Up to ','Up to\u00a0').replace(' min','\u00a0min').replace('for time','for\u00a0time')}</span>${l?`<em>Last ${esc(W.score(l.wod).big)}${l.wod.kind==='amrap'&&l.wod.reps?' + '+l.wod.reps:''}</em>`:''}<i aria-hidden="true">${G.gear(w.art)}</i></button>`};
  return`${filter==='all'?`<section class="w-day ${t.look}"><div class="f-art" aria-hidden="true">${G.gear(t.art)}</div><p class="w-k">Today’s pick</p><h2>${esc(t.name)}</h2><p class="w-l">${esc(t.why)}</p><p class="w-m">${meta(t)}</p><button type="button" class="btn big wide" data-a="w-see" data-k="${t.id}">See the workout</button></section>`:''}
  <div class="chp w-f" role="radiogroup" aria-label="Show">${FILTERS.map(([k,l])=>`<button type="button" class="chip" role="radio" aria-checked="${k===filter}" data-a="w-f" data-k="${k}">${l}</button>`).join('')}</div>
  <div class="w-grid">${list.map(tile).join('')}</div>
@@ -63,7 +63,7 @@ function face(r){ // everything that depends on the moment, as plain values
   return{ph:on?'on':'rest',key:'s'+s.n,seg:s,left:s.left,ck:String(Math.ceil(s.left)),f:on?s.left/s.t:0,label:p.kind==='every'?`Minute ${s.n+1} of ${p.segs.length}`:on?`Round ${s.k+1} of ${p.sets}`:s.long?'Long rest':'Rest'}}
  const left=p.total-t;if(left<=0)return{ph:'over'};
  return p.kind==='amrap'?{ph:'on',key:'n'+n,left,ck:W.mmss(Math.ceil(left)),f:left/p.total,label:'Time left'}:{ph:'on',key:'n'+n,left,ck:W.mmss(t),f:n/p.steps,label:`Stop at ${p.min}:00`}}
-function stage(r,f){const p=r.plan,n=r.taps.length,mv=(x,k,cls='')=>`<li class="${cls}"><b>${line(x,k)}</b>${x.kg!=null?`<span>${load(x)}</span>`:''}</li>`;let mid;const fit=a=>`style="--l:${Math.max(8,...a.map(s=>s.length))}"`;
+function stage(r,f){const p=r.plan,n=r.taps.length,mv=(x,k,cls='')=>`<li class="${cls}"><b>${line(x,k)}</b>${x.kg!=null?`<span>${load(x)}</span>`:''}</li>`;let mid;const fit=a=>`style="--l:${Math.max(8,...a.map(s=>s.length))};--x:${Math.max(0,...p.moves.map(x=>x.kg==null?0:load(x).length*9.5+10))}px"`;
  if(p.segs){const i=f.seg?f.seg.i:0,x=p.moves[i],nx=f.seg&&p.segs.slice(f.seg.n+1).find(s=>s.on),rest=f.ph==='rest'||f.ph==='lead';
   mid=`<p class="wr-h">${rest?'Next up':p.kind==='every'?'This minute':'Go'}</p><ul class="wr-m one" ${fit([line(x,0)])}>${mv(x,0)}</ul>${!rest&&nx&&nx.i!==i?`<p class="wr-s">Then ${line(p.moves[nx.i],0)}</p>`:''}`}
  else if(p.by==='move')mid=`<ul class="wr-m" ${fit(p.moves.map(x=>line(x,0)))}>${p.moves.map((x,i)=>mv(x,0,i<n?'dn':i===n?'':'nx')).join('')}</ul>`;
@@ -113,7 +113,7 @@ function card(s){const w=s.wod,d=W.byId(w.id);if(!w.done||!d)return'';const c=W.
  return`<section class="w-card ${d.look}"><div class="f-art" aria-hidden="true">${G.gear(d.art)}</div><p class="w-k">${esc(d.name)}, ${W.LEVELS[w.lv]}</p><p class="w-big">${c.big}${c.small?`<small>${c.small}</small>`:''}</p>${w.best?'<p class="tags"><span>New best</span></p>':''}<p class="w-l">${w.best&&o?`Your best before was ${esc(W.score(o.wod).say)}.`:o?`Your best is ${esc(W.score(o.wod).say)}.`:'Your first score with these moves and weights. Something to beat.'}</p>${splits(w)}</section>`}
 const did=w=>w.moves.map(x=>`<div class="li">${icon(St.exById(x.ex),'sm')}<div class="sp"><b>${esc(St.exById(x.ex).name)}</b><p class="fine">${[w.kind==='tabata'?'timed rounds':x.reps?`${x.reps}${W.isM(x.ex)?' m':' reps'} in total`:'not reached',load(x)].filter(Boolean).join(', ')}</p></div></div>`).join('');
 // the timed part as a row under a day's exercises
-function row(w,sub,attr=''){return`<button type="button" class="w-row ${w.look}" ${attr||`data-a="w-see" data-k="${w.id}"`}><span class="w-oi" aria-hidden="true">${G.gear(w.art)}</span><span class="sp"><b>${esc(w.name)}</b><span>${sub||`Then the clock: ${meta(w).toLowerCase()}`}</span></span><span class="chev" aria-hidden="true">›</span></button>`}
+function row(w,sub,attr=''){return`<button type="button" class="w-row ${w.look}" ${attr||`data-a="w-see" data-k="${w.id}"`}><span class="w-oi" aria-hidden="true">${G.gear(w.art)}</span><span class="sp"><b>${esc(w.name)}</b><span>${sub||`Then ${meta(w).toLowerCase()}`}</span></span><span class="chev" aria-hidden="true">›</span></button>`}
 function dayRow(d){const w=W.forDay(d);return w?row(w):''}
 // for a plan that is not picked yet: every timed workout its day can end with
 const dayList=d=>(d.wod||[]).map(W.byId).map(w=>`<div class="w-row still ${w.look}"><span class="w-oi" aria-hidden="true">${G.gear(w.art)}</span><span class="sp"><b>${esc(w.name)}</b><span>${meta(w)}</span></span></div>`).join('');

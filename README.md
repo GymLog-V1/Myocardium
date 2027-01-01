@@ -26,6 +26,9 @@ Data saved by the earlier version of this app (`gymlog-v1` in localStorage) is i
 - `js/store.js`: storage, migration, progression and nutrition logic
 - `js/muscles.js`: which muscles each lift trains, and the recovery estimate behind the Body tab
 - `js/plans.js`: the five ready plans, and the rule that suggests one from height, weight, goal, place, experience and sore joints
+- `js/wod.js`: the timed CrossFit workouts (three levels each), swaps, weights, and the clock and scoring rules
+- `js/wod-ui.js`, `css/wod.css`: their screens: library, set-up, full-screen clock and score
+- `js/gear.js`: the gym gear drawings, made in code
 - `js/meals.js`: the four meal plans, daily targets, portion sizing, foods left out and swaps
 - `js/art.js`: the food drawings, made in code
 - `body/`: still pictures of the body (one per colour) and `parts.png`, which marks where each muscle is, so the map shows at once and offline
@@ -40,6 +43,8 @@ Supplements, spending and settings are stored with the rest of the data on the d
 Muscle recovery is an estimate from logged sets and time, not a measurement: a lift's main muscles count as recovering for 24 hours and nearly ready until 48, and its helper muscles as nearly ready for 24. The roles in `js/muscles.js` must match `3d/src/exercises.js`.
 
 Plan suggestions use adult BMI ranges (under 18.5, and 30 or more) as one input among several. BMI can't tell muscle from fat, so the app shows its reason, lets the person pick any plan, and never gives medical advice.
+
+Timed workouts count rounds for time, as many rounds as possible, every minute, or 20/10 intervals. The clock works from timestamps, so locking the phone or reloading never loses time. Cindy, Fran, Helen, Annie, Karen, Jackie and Kelly were first published by CrossFit, and their levels follow crossfit.com with small changes noted in `js/wod.js`; the other six are original. Kairos is not connected to CrossFit, LLC. A score is only called a best when the level, moves, reps and weights match.
 
 Meal plan targets use the Mifflin-St Jeor equation for adults, a factor for how active the day is, and 1.8 to 2 g of protein per kg. Every meat meal offers chicken, pork and beef, chicken first; a person can leave foods out on their own device. Values for the plan foods come from USDA FoodData Central.
 
