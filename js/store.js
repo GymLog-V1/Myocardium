@@ -41,7 +41,7 @@ function exById(id){
  return Object.assign({backup:(D.BACKUPS[id]||'').split(' ')[0]},base,S.exOverrides[id]||{});
 }
 const allExercises=()=>[...D.EXERCISES,...S.customEx].map(e=>exById(e.id));
-const pickable=()=>allExercises().filter(e=>!e.archived&&!/shrug/i.test(e.name)); // never offer shrugs
+const pickable=()=>allExercises().filter(e=>!e.archived&&!e.only&&!/shrug/i.test(e.name)); // never offer shrugs
 const incFor=ex=>{const o=S.exOverrides[ex.id];if(o&&o.inc!=null)return o.inc;return (S.settings.increments||{})[ex.kind]??2.5};
 
 async function load(){
@@ -68,6 +68,7 @@ async function load(){
  S.supps=g('supps')||clone(D.SUPPS);S.suppLog=g('suppLog')||[];S.buys=g('buys')||[];
  if(!g('up2'))await upgrade2();
  if(!g('up3'))await upgrade3();
+ if(window.FORM_PLANS&&window.FORM_PLANS.refresh())await kv('program',S.program);
  sortAll();S.ready=true;
 }
 async function upgrade2(){ // once: new library foods, the plan's bigger oats portion, the post-workout shake. Anything edited by hand is left alone.
@@ -207,8 +208,11 @@ function startSession(dayId,date){
  const d=dayById(dayId);if(!d)return null;
  const s={id:uid('w'),day:d.id,plan:S.program.days.includes(d)?planId():undefined,title:d.title,date:date||ymd(),startedAt:Date.now(),pausedMs:0,pausedAt:null,finishedAt:null,note:'',
   items:d.slots.map((slot,ix)=>{const subId=(S.program.subs||{})[d.id+':'+ix];const id=subId||slot;return{id:uid('i'),ex:id,orig:slot,sub:!!subId,sets:freshSets(id,exById(id).sets)}})};
+ const W=window.FORM_WOD,w=W&&W.forDay(d);if(w)s.wod=W.setup(w.id); // the timed workout that ends a CrossFit day
  S.active=s;saveActive(true);return s;
 }
+// A timed workout on its own. Day W sits outside the A, B, C order.
+function startWod(c){S.active={id:uid('w'),day:'W',title:window.FORM_WOD.byId(c.id).name,date:ymd(),startedAt:Date.now(),pausedMs:0,pausedAt:null,finishedAt:null,note:'',on:'wod',items:[],wod:window.FORM_WOD.start(c)};saveActive(true);return S.active}
 let activeT=null;
 function saveActive(now){clearTimeout(activeT);const f=()=>kv('active',S.active);if(now)return f();activeT=setTimeout(f,350)}
 let finishing=null;
@@ -218,7 +222,8 @@ async function doFinish(){
  if(S.sessions.some(x=>x.id===s.id)){S.active=null;await kv('active',null);return S.sessions.find(x=>x.id===s.id)} // idempotent
  if(s.pausedAt){s.pausedMs+=Date.now()-s.pausedAt;s.pausedAt=null}
  s.finishedAt=Date.now();
- delete s.cur;delete s.sel; // screen position only, not history
+ delete s.cur;delete s.sel;delete s.on; // screen position only, not history
+ if(s.wod){if(!s.wod.done)delete s.wod;else if(window.FORM_WOD.isBest(s.wod,s.id))s.wod.best=true}
  s.items.forEach(it=>{delete it.nb;delete it.bk;delete it.split;it.sets=it.sets.filter(x=>x.done);it.sets.forEach(x=>{delete x.seen})});
  // records + recommendations, computed against history before this session
  s.prs=[];s.recs=[];
@@ -248,7 +253,7 @@ async function decideRec(sessionId,exId,choice,custom){
  else if(choice==='accept'||choice==='custom'){const to=choice==='custom'?custom:r.to;if(to!=null){S.prog[exId]=Object.assign({},S.prog[exId]||{},{ww:to});r.to=to}}
  await DB.put('sessions',s);await kv('prog',S.prog);
 }
-const sessionVolume=s=>s.items.reduce((a,it)=>a+workSets(it).reduce((b,x)=>b+(x.w||0)*(x.r||0),0),0);
+const sessionVolume=s=>s.items.reduce((a,it)=>a+workSets(it).reduce((b,x)=>b+(x.w||0)*(x.r||0),0),0)+(s.wod&&s.wod.done?window.FORM_WOD.volume(s.wod):0);
 const sessionSets=s=>s.items.reduce((a,it)=>a+workSets(it).length,0);
 const sessionDuration=s=>Math.max(0,((s.finishedAt||Date.now())-s.startedAt-(s.pausedMs||0)-(s.pausedAt?Date.now()-s.pausedAt:0)));
 function weekStart(d=new Date()){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
@@ -349,6 +354,6 @@ async function restore(b){ // replaces everything with the backup's contents
 async function resetAll(){for(const s of STORES)await DB.clear(s);await load()}
 
 window.FORM_STORE={S,DB,kv,U,uid,ymd,pd,num,clone,exById,allExercises,pickable,incFor,load,planId,nextDay,lastPerf,history,workSets,bestOf,e1rm,evaluate,dayById,isFree,topReps,
- planW,reason,backupOf,swapEx,startSession,saveActive,finishSession,decideRec,sessionVolume,sessionSets,sessionDuration,weekStart,weekSessions,
+ planW,reason,backupOf,swapEx,startSession,startWod,saveActive,finishSession,decideRec,sessionVolume,sessionSets,sessionDuration,weekStart,weekSessions,
  foodById,macros,dayEntries,dayTotals,dayType,targetsFor,addEntry,delEntry,entryFrom,logMeal,suppById,tookOn,suppLeft,suppPace,toggleSupp,saveSupps,setStock,buyKind,buyFacts,saveBuy,delBuy,monthBuys,proteinPrices,backupDue,DAY,exportData,validateBackup,restore,resetAll,matchEx};
 })();

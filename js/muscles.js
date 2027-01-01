@@ -32,7 +32,11 @@ const ROLES={
  'push-up':R('chest','front triceps'),'incline-push-up':R('chest','front triceps'),'decline-push-up':R('chest','front triceps'),'diamond-push-up':R('triceps chest','front'),'dip':R('chest triceps','front'),'pike-push-up':R('front','triceps side chest'),
  'chin-up':R('back','rear biceps'),'inverted-row':R('back','rear biceps'),
  'air-squat':R('quads glutes','hams calves'),'reverse-lunge':R('quads glutes','hams calves'),'split-squat':R('quads glutes','hams calves'),'jump-squat':R('quads glutes','hams calves'),'single-leg-bridge':R('glutes','quads hams'),'slider-leg-curl':R('hams','glutes calves'),'single-leg-calf':R('calves'),
- 'side-plank':R('abs'),'hollow-hold':R('abs'),'sit-up':R('abs'),'burpee':R('','quads glutes chest front triceps'),'mountain-climber':R('','abs quads front'),
+ 'side-plank':R('abs'),'hollow-hold':R('abs'),'sit-up':R('abs'),'burpee':R('','quads glutes chest front triceps'),'step-burpee':R('','quads glutes chest front triceps'),
+ // CrossFit moves. Running, rowing and rope work are conditioning too.
+ 'kb-swing':R('glutes hams','quads'),'thruster':R('quads glutes front','triceps side'),'db-thruster':R('quads glutes front','triceps side'),'db-snatch':R('glutes front','hams quads side'),'wall-ball':R('quads glutes','front triceps'),
+ 'box-jump':R('quads glutes','hams calves'),'box-step-up':R('quads glutes','hams calves'),'jump-rope':R('','calves'),'double-under':R('','calves'),'run':R('','quads hams calves'),'row-erg':R('','quads glutes back biceps'),
+'mountain-climber':R('','abs quads front'),
 };
 // A lift the person added has only a rough group. Shoulders, arms and core are too vague to place, so those stay off the map.
 const ROUGH={quads:R('quads'),hams:R('hams'),chest:R('chest'),back:R('back')};
@@ -45,7 +49,11 @@ function recovery(now=Date.now()){
  const out=GROUPS.map(g=>({...g,main:null,help:null,sets:0,lift:null})),by=Object.fromEntries(out.map(g=>[g.id,g]));let missed=0;
  for(const s of S.sessions){const t=Math.min(now,s.finishedAt||St.pd(s.date).getTime()),week=now-t<7*24*H;
   for(const it of s.items){const n=it.skipped?0:St.workSets(it).length;if(!n)continue;const r=rolesOf(it.ex);if(!r){if(week)missed++;continue}
-   for(const k of r.main){const g=by[k];if(week)g.sets+=n;if(g.main==null||t>g.main){g.main=t;g.lift=it.ex}}
+   for(const k of r.main){const g=by[k];if(week)g.sets+=n;if(g.main==null||t>g.main){g.main=t;g.lift=it.ex;g.timed=false}}
+   for(const k of r.help){const g=by[k];if(g.help==null||t>g.help)g.help=t}}
+  // a timed workout trains its muscles too, but its reps are not counted as sets
+  for(const x of s.wod&&s.wod.done?s.wod.moves:[]){const r=(x.reps||s.wod.kind==='tabata')&&rolesOf(x.ex);if(!r)continue;
+   for(const k of r.main){const g=by[k];if(g.main==null||t>g.main){g.main=t;g.lift=x.ex;g.timed=true}}
    for(const k of r.help){const g=by[k];if(g.help==null||t>g.help)g.help=t}}}
  for(const g of out){g.readyAt=Math.max(g.main==null?0:g.main+MAIN,g.help==null?0:g.help+HELP);
   g.state=g.main!=null&&now-g.main<24*H?'recovering':g.readyAt>now?'nearly':'ready';
