@@ -2,15 +2,15 @@
    height and answers live in settings.profile, body weight in the weight log, both on the device. */
 (function(){
 const St=window.FORM_STORE,S=St.S,D=window.FORM_DEFAULTS;
-const day=(id,title,slots)=>({id,title,slots:slots.split(' ')});
+const day=(id,title,slots,wod)=>({id,title,slots:slots.split(' '),...(wod?{wod:wod.split(' ')}:{})}); // wod: the timed workouts that take turns at the end of this day
 // easier: gentler moves by slot, offered to beginners, sore knees or hips and higher body weights. Never a move already in that workout.
 const PLANS=[
  {id:'gym',name:'Full Gym',line:'Barbells, dumbbells and machines. The best one for adding weight over time.',need:'A gym with barbells, dumbbells, cables and machines.',days:D.PROGRAM.days},
- {id:'cross',name:'CrossFit Style',line:'Big barbell lifts, pull-ups, dips, jumps and burpees. The hardest on your lungs.',need:'A barbell, a rack, a pull-up bar, parallel bars and a low bar.',
-  days:[day('A','Front Squat + Pull-Ups','front-squat pull-up push-up reverse-lunge hanging-leg-raise mountain-climber burpee'),
-   day('B','Deadlift + Overhead Press','jump-squat deadlift overhead-press inverted-row dip sit-up burpee'),
-   day('C','Back Squat + Chin-Ups','back-squat chin-up pike-push-up rdl diamond-push-up hollow-hold burpee')],
-  easier:{'A:1':'lat-pulldown','A:2':'incline-push-up','A:4':'sit-up','B:0':'air-squat','B:4':'machine-chest-press','C:1':'lat-pulldown','C:2':'seated-db-press','C:4':'incline-push-up'}},
+ {id:'cross',name:'CrossFit Style',line:'Lift first, then race the clock. Every day ends with a timed workout. The hardest on your lungs.',need:'A rack and barbell, a pull-up bar, a low bar, a kettlebell, dumbbells, a box, a rope and a wall ball. You can swap moves your gym has no gear for.',
+  days:[day('A','Front Squat + Pull-Ups','front-squat pull-up push-up reverse-lunge','every swingbox'),
+   day('B','Deadlift + Overhead Press','jump-squat deadlift overhead-press inverted-row','ropeball burpees'),
+   day('C','Back Squat + Chin-Ups','back-squat chin-up pike-push-up rdl','rowsnatch annie')],
+  easier:{'A:1':'lat-pulldown','A:2':'incline-push-up','B:0':'air-squat','C:1':'lat-pulldown','C:2':'seated-db-press'}},
  {id:'mix',name:'Gym + Bodyweight',line:'About half weights, half your own body. Strength and all-round fitness together.',need:'A gym with a pull-up bar, parallel bars and a low bar.',
   days:[day('A','Squat + Push-Ups','back-squat push-up seated-cable-row single-leg-bridge db-lateral-raise curl plank'),
    day('B','Deadlift + Pull-Ups','deadlift pull-up seated-db-press split-squat dip standing-calf hanging-leg-raise'),
@@ -57,9 +57,11 @@ const isEasier=p=>{const s=(p.id===St.planId()?S.program.subs:(S.program.saved||
 async function use(id,easier){const p=byId(id),was=St.clone(S.program),saved={...(was.saved||{}),[St.planId()]:was.subs||{}};
  S.program={plan:id,days:St.clone(p.days),subs:swapsFor(p,easier),saved};await St.kv('program',S.program);
  return async()=>{S.program=was;await St.kv('program',was)}}
+// A plan is copied when it is picked, so one picked before its days changed gets the new days here. Swaps and logs stay.
+function refresh(){const p=byId(St.planId());if(!p||p.id!=='cross'||S.program.days.some(d=>d.wod))return false;S.program.days=St.clone(p.days);return true}
 // What the plan is made of: 0 barbell and dumbbell, 1 machine and cable, 2 bodyweight
 const FREEW=['curl','hammer-curl','incline-db-curl','db-lateral-raise'],TYPES=['barbell and dumbbell','machine and cable','bodyweight'];
 const typeOf=e=>e.kind==='bodyweight'?2:/-bar$|^db$/.test(e.kind)||FREEW.includes(e.id)?0:1;
 const makeup=p=>{const n=[0,0,0];p.days.forEach(d=>d.slots.forEach(s=>n[typeOf(St.exById(s))]++));return n};
-window.FORM_PLANS={PLANS,TYPES,GOALS,PLACES,LEVELS,byId,current,profile,suggest,gentle,swapsFor,isEasier,use,makeup};
+window.FORM_PLANS={PLANS,TYPES,GOALS,PLACES,LEVELS,byId,current,profile,suggest,gentle,swapsFor,isEasier,use,refresh,makeup};
 })();

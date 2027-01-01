@@ -77,6 +77,22 @@ const FREE=[
  {id:'P',title:'Pull-Up Bar + Bodyweight',need:'A pull-up bar, a low bar, parallel bars and a bench. Many outdoor workout parks have them all.',slots:['pull-up','decline-push-up','split-squat','inverted-row','dip','single-leg-calf','hanging-leg-raise']},
 ];
 // What to do when the equipment is taken: same muscles, different equipment, best match first. The first one not already in the workout is offered. Moves that need nothing have no entry.
+// CrossFit moves, used in the timed workouts (js/wod.js). Those with only: true need metres or a clock, so they are not offered as a swap in a normal workout.
+const X=(id,name,group,kind,lo,hi,rest,how,extra={},aliases=[])=>({...E(id,name,group,id,3,lo,hi,rest,kind,aliases),how,...extra});
+EXERCISES.push(
+ X('kb-swing','Kettlebell Swing','hams','db',12,20,90,'Push your hips back with a flat back, then snap them forward so the bell floats to chest height. Your arms only guide it. No kettlebell? Hold a dumbbell by one end.',{},['kettlebell swings','kb swing','russian swing']),
+ X('thruster','Barbell Thruster','quads','upper-bar',8,12,120,'A front squat that runs straight into an overhead press. Drive up hard with your legs so the bar is already moving when you press.',{},['thrusters']),
+ X('db-thruster','Dumbbell Thruster','quads','db',8,12,120,'Dumbbells on your shoulders, squat down, then stand up fast and press them overhead in one move. The weight is per dumbbell.',{},['dumbbell thrusters']),
+ X('db-snatch','One-Arm Dumbbell Snatch','shoulders','db',8,12,90,'One dumbbell on the floor between your feet. Flat back, stand up fast and bring it overhead close to your body. Change hands every rep.',{},['dumbbell snatch','db snatches']),
+ X('wall-ball','Wall Ball','quads','db',10,20,90,'Hold the ball at your chest, squat, then stand and throw it at a high target on the wall. Catch it on the way into the next squat.',{},['wall balls','wall-ball shots']),
+ X('box-jump','Box Jump','quads','bodyweight',5,10,90,'Jump with both feet, land softly with your whole foot on the box and stand tall. Step down, do not jump down.',{},['box jumps']),
+ X('box-step-up','Box Step-Up (alternating legs)','quads','bodyweight',10,20,60,'Whole foot on the box, lean in a little and push through that foot until you stand tall. Use a low box if your knees complain.',{},['step ups','step-up']),
+ X('step-burpee','Step-Back Burpee','cardio','bodyweight',6,12,75,'No jumping. Hands on the floor or a bench, step one foot back at a time into a plank, step back in and stand tall.',{},['burpee step back']),
+ X('jump-rope','Jump Rope','cardio','bodyweight',30,100,60,'Small, quiet jumps on the balls of your feet. Turn the rope with your wrists, elbows close to your sides.',{},['skipping','single unders']),
+ X('double-under','Double-Under','cardio','bodyweight',10,50,60,'The rope goes under your feet twice in one jump. Jump a little higher and flick your wrists faster.',{},['double unders']),
+ X('run','Run','cardio','bodyweight',200,400,60,'Start slower than you want to. The last round should be as fast as the first.',{only:true}),
+ X('row-erg','Rowing Machine','cardio','bodyweight',200,500,60,'Push with your legs first, then lean back, then pull the handle to your ribs. Reverse it on the way in.',{only:true},['rower','row erg']),
+);
 const BACKUPS={
  'back-squat':'leg-press front-squat lunge','front-squat':'leg-press lunge split-squat','leg-press':'lunge leg-extension split-squat','lunge':'split-squat leg-extension',
  'leg-extension':'lunge split-squat','hip-thrust':'single-leg-bridge rdl','deadlift':'rdl hip-thrust','rdl':'leg-curl slider-leg-curl',
@@ -88,6 +104,7 @@ const BACKUPS={
  'db-overhead-triceps':'triceps-pressdown diamond-push-up','curl':'hammer-curl incline-db-curl','incline-db-curl':'curl hammer-curl','hammer-curl':'curl incline-db-curl',
  'standing-calf':'seated-calf single-leg-calf','seated-calf':'standing-calf single-leg-calf','cable-crunch':'hanging-leg-raise sit-up','hanging-leg-raise':'cable-crunch sit-up',
  'split-squat':'lunge reverse-lunge',
+ 'kb-swing':'rdl hip-thrust','thruster':'db-thruster','db-thruster':'thruster lunge','db-snatch':'kb-swing','wall-ball':'db-thruster air-squat','box-jump':'jump-squat box-step-up','box-step-up':'reverse-lunge',
 };
 const PROGRAM={days:[
  {id:'A',title:'Squat + Incline Bench',slots:['back-squat','incline-db-press','chest-supported-row','rdl','db-lateral-raise','triceps-pressdown','curl','standing-calf']},
