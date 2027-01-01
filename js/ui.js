@@ -1,6 +1,6 @@
 /* Kairos — UI: rendering, interactions, charts, sheets, timer. */
 (function(){
-const St=window.FORM_STORE,{S,U}=St,D=window.FORM_DEFAULTS,I=window.FORM_ICONS,M=window.FORM_MUSCLES,P=window.FORM_PLANS;
+const St=window.FORM_STORE,{S,U}=St,D=window.FORM_DEFAULTS,I=window.FORM_ICONS,M=window.FORM_MUSCLES,P=window.FORM_PLANS,F=window.FORM_MEALS,A=window.FORM_ART;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const view=$('#view');
@@ -266,10 +266,12 @@ const buyAmt=b=>{const k=St.buyKind(b.cat);return!b.amt?'':k.amt==='mass'?`, ${n
 const BUYFOR=id=>id==='whey'?'whey':id==='egg'?'eggs':/^(chicken|thigh)-/.test(id)?'chicken':(/^(beef|pork)-/.exec(id)||[])[1]||(/^salmon/.test(id)?'fish':null);
 function usualWeek(){
  const m={},add=(meal,n)=>{for(const i of meal?meal.items:[]){const f=St.foodById(i.foodId),cat=f&&BUYFOR(f.id);if(!cat||!n)continue;const o=m[f.id]=m[f.id]||{f,cat,g:0,n:0,p:0},g=i.unit==='g'?+i.qty:i.qty*(f.servingG||100);o.g+=g*n;o.n+=(i.unit==='g'?i.qty/(f.servingG||100):+i.qty)*n;o.p+=St.macros(f,i.qty,i.unit).p*n}};
- const shake=usual('snacks'),shakes=shake?S.settings.weeklyTarget||0:0;['breakfast','lunch','dinner'].forEach(k=>add(usual(k),5));add(shake,shakes);
+ const plan=F.current(),shake=ownUsual('snacks'),shakes=!plan&&shake?S.settings.weeklyTarget||0:0,gym=Math.min(5,S.settings.weeklyTarget||0),T=S.settings.targets;
+ if(plan)for(const [t,n] of [[T.train,gym],[T.rest,5-gym]])Object.values(F.dayOf(plan,t,F.meatNow())).forEach(m=>add(m,n));
+ else{['breakfast','lunch','dinner'].forEach(k=>add(ownUsual(k),5));add(shake,shakes)}
  const list=Object.values(m).filter(o=>o.p>0).sort((a,b)=>b.p-a.p);if(!list.length)return'';
  const amt=o=>o.cat==='whey'?`${n0(o.n)} scoop${o.n===1?'':'s'}`:o.cat==='eggs'?n0(o.n)+' eggs':U.kg()?`${n0(o.g/1000)} kg`:`${n0(o.g/453.592)} lb`;
- return`<section class="panel"><div class="ph"><h2>Your usual week</h2><span class="tag">Mon to Fri</span></div>${list.map(o=>`<div class="shop"><div class="sp"><b>${esc(o.f.name.replace(/ \(1 scoop\)$/,''))}</b><p class="fine">${amt(o)}, ${n0(Math.round(o.p))} g protein</p></div><button type="button" class="btn sm" data-a="buy-new" data-buy="${o.cat}" aria-label="Add price for ${esc(o.f.name)}">Add price</button></div>`).join('')}<p class="fine pad">Worked out from your usual meals${shakes?` and ${shakes} shake${shakes===1?'':'s'}`:''}. Add what you paid to see which protein costs you least.</p></section>`}
+ return`<section class="panel"><div class="ph"><h2>Your usual week</h2><span class="tag">Mon to Fri</span></div>${list.map(o=>`<div class="shop"><div class="sp"><b>${esc(o.f.name.replace(/ \(1 scoop\)$/,''))}</b><p class="fine">${amt(o)}, ${n0(Math.round(o.p))} g protein</p></div><button type="button" class="btn sm" data-a="buy-new" data-buy="${o.cat}" aria-label="Add price for ${esc(o.f.name)}">Add price</button></div>`).join('')}<p class="fine pad">Worked out from ${plan?`your ${esc(plan.name)} plan with ${gym} gym day${gym===1?'':'s'}`:'your usual meals'}${shakes?` and ${shakes} shake${shakes===1?'':'s'}`:''}. Add what you paid to see which protein costs you least.</p></section>`}
 function vSpend(){
  const now=St.ymd().slice(0,7),list=St.monthBuys(spendMonth),sum=list.reduce((a,b)=>a+b.paid,0),bud=S.settings.budget,d=St.pd(spendMonth+'-01');
  const groups=[];for(const b of list){const k=St.buyKind(b.cat);let g=groups.find(x=>x.n===k.group);if(!g)groups.push(g={n:k.group,c:k.color,v:0});g.v+=b.paid}groups.sort((a,b)=>b.v-a.v);
@@ -370,23 +372,30 @@ function planSheet(id){
   const t=sh.querySelector('#pe'),u=sh.querySelector('[data-use]');if(t)t.onchange=()=>{easy=t.checked;sh.querySelector('#pd').innerHTML=days()};
   if(u)u.onclick=async()=>{u.disabled=true;const undo=await P.use(id,easy);trainTab='plan';moreEx=false;closeSheet();render();scrollTo(0,0);toast(now?'Plan saved':`${p.name} is your plan. Logs are kept.`,async()=>{await undo();render()})}});
 }
+// Height and weight fields, shared by the workout and meal profiles
+const inchOf=p=>p.cm?Math.round(p.cm/2.54):null;
+function bodyFields(p){const lb=U.label()==='lb',last=S.weights[0],inch=inchOf(p);
+ return`<div class="${lb?'grid3':'grid2'}">${lb?`<div><label class="lbl" for="hf">Height (ft)</label><input id="hf" inputmode="numeric" value="${inch?Math.floor(inch/12):''}"></div><div><label class="lbl" for="hi">Inches</label><input id="hi" inputmode="numeric" value="${inch?inch%12:''}"></div>`:`<div><label class="lbl" for="hc">Height (cm)</label><input id="hc" inputmode="decimal" value="${p.cm||''}"></div>`}<div><label class="lbl" for="hw">Weight (${U.label()})</label><input id="hw" inputmode="decimal" value="${last?esc(U.show(last.kg)):''}"></div></div>`}
+function readBody(sh,p){const q=s=>sh.querySelector(s),v=s=>St.num(q(s).value),lb=!!q('#hf'),inch=inchOf(p),last=S.weights[0];
+ const same=lb&&inch!=null&&(v('#hf')||0)*12+(v('#hi')||0)===inch,cm=lb?(same?p.cm:((v('#hf')||0)*12+(v('#hi')||0))*2.54):v('#hc');
+ if(!(cm>=120&&cm<=230)){toast('Check your height');q(lb?'#hf':'#hc').focus();return null}
+ const raw=q('#hw').value.trim(),kg=last&&raw===U.show(last.kg)?last.kg:U.parse(raw);if(kg==null||kg<30||kg>300){toast('Check your weight');q('#hw').focus();return null}
+ return{cm:Math.round(cm*10)/10,kg}}
+async function keepWeight(kg){const last=S.weights[0];if(last&&kg===last.kg)return;const w={id:St.uid('bw'),date:St.ymd(),kg,note:''};await St.DB.put('weights',w);S.weights.unshift(w);S.weights.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)}
+const pickSeg=(p,k,opts,label)=>`<p class="lbl">${label}</p><div class="seg small" role="radiogroup" aria-label="${label}">${opts.map(([a,l])=>`<button type="button" role="radio" aria-checked="${p[k]===a}" data-${k}="${a}">${l}</button>`).join('')}</div>`;
+const onPick=(sh,b,p,keys)=>{for(const k of keys)if(b.dataset[k]){p[k]=b.dataset[k];sh.querySelectorAll(`[data-${k}]`).forEach(y=>y.setAttribute('aria-checked',y===b))}};
 function profileSheet(){
- const p={...(S.settings.profile||{})},lb=U.label()==='lb',last=S.weights[0],inch=p.cm?Math.round(p.cm/2.54):null;
- const seg=(k,opts,label)=>`<p class="lbl">${label}</p><div class="seg small" role="radiogroup" aria-label="${label}">${opts.map(([a,l])=>`<button type="button" role="radio" aria-checked="${p[k]===a}" data-${k}="${a}">${l}</button>`).join('')}</div>`;
- sheet('About you',`<div class="${lb?'grid3':'grid2'}">${lb?`<div><label class="lbl" for="hf">Height (ft)</label><input id="hf" inputmode="numeric" value="${inch?Math.floor(inch/12):''}"></div><div><label class="lbl" for="hi">Inches</label><input id="hi" inputmode="numeric" value="${inch?inch%12:''}"></div>`:`<div><label class="lbl" for="hc">Height (cm)</label><input id="hc" inputmode="decimal" value="${p.cm||''}"></div>`}<div><label class="lbl" for="hw">Weight (${U.label()})</label><input id="hw" inputmode="decimal" value="${last?esc(U.show(last.kg)):''}"></div></div>
-  ${seg('goal',P.GOALS,'What you want most')}${seg('place',P.PLACES,'Where you train')}${seg('level',P.LEVELS,'Lifting experience')}
+ const p={...(S.settings.profile||{})};
+ sheet('About you',`${bodyFields(p)}
+  ${pickSeg(p,'goal',P.GOALS,'What you want most')}${pickSeg(p,'place',P.PLACES,'Where you train')}${pickSeg(p,'level',P.LEVELS,'Lifting experience')}
   <label class="toggle"><input type="checkbox" id="hj" ${p.joints?'checked':''}> Sore knees or hips</label>
   <p class="fine">This stays on your device. A new weight is also added to your weight log.</p>
   <div class="row2"><button type="button" class="btn pri" data-ok>See my match</button></div>`,sh=>{
-  const q=s=>sh.querySelector(s),v=s=>St.num(q(s).value);
   sh.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-   for(const k of ['goal','place','level'])if(b.dataset[k]){p[k]=b.dataset[k];sh.querySelectorAll(`[data-${k}]`).forEach(y=>y.setAttribute('aria-checked',y===b))}
-   if('ok' in b.dataset){const same=lb&&inch!=null&&(v('#hf')||0)*12+(v('#hi')||0)===inch,cm=lb?(same?p.cm:((v('#hf')||0)*12+(v('#hi')||0))*2.54):v('#hc');
-    if(!(cm>=120&&cm<=230)){toast('Check your height');return q(lb?'#hf':'#hc').focus()}
-    const raw=q('#hw').value.trim(),kg=last&&raw===U.show(last.kg)?last.kg:U.parse(raw);if(kg==null||kg<30||kg>300){toast('Check your weight');return q('#hw').focus()}
-    const miss=['goal','place','level'].find(k=>!p[k]);if(miss){toast({goal:'Pick what you want most',place:'Pick where you train',level:'Pick your experience'}[miss]);return q(`[data-${miss}]`).focus()}
-    b.disabled=true;p.cm=Math.round(cm*10)/10;p.joints=q('#hj').checked;S.settings.profile=p;await St.kv('settings',S.settings);
-    if(!last||kg!==last.kg){const w={id:St.uid('bw'),date:St.ymd(),kg,note:''};await St.DB.put('weights',w);S.weights.unshift(w);S.weights.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)}
+   onPick(sh,b,p,['goal','place','level']);
+   if('ok' in b.dataset){const h=readBody(sh,p);if(!h)return;
+    const miss=['goal','place','level'].find(k=>!p[k]);if(miss){toast({goal:'Pick what you want most',place:'Pick where you train',level:'Pick your experience'}[miss]);return sh.querySelector(`[data-${miss}]`).focus()}
+    b.disabled=true;p.cm=h.cm;p.joints=sh.querySelector('#hj').checked;S.settings.profile=p;await St.kv('settings',S.settings);await keepWeight(h.kg);
     trainTab='plans';closeSheet();render();scrollTo(0,0)}})});
 }
 /* ---------- active workout: one set at a time ---------- */
@@ -462,14 +471,18 @@ function vSummary(){
 
 /* ---------- FOOD ---------- */
 const MEALS=[['breakfast','Breakfast'],['lunch','Lunch'],['dinner','Dinner'],['snacks','Snacks']];
-const usual=k=>S.meals.find(m=>m.id==='tpl-'+k)||S.meals.filter(m=>m.template===k).pop();
+const usual=k=>{const m=F.current()&&F.planned(foodDate)[k];return m?{id:'plan-'+k,name:m.name,template:k,items:m.items}:ownUsual(k)};
+const ownUsual=k=>S.meals.find(m=>m.id==='tpl-'+k)||S.meals.filter(m=>m.template===k).pop();
 function vFood(){
+ if(foodTab==='meals')return vMeals();
  return`<h1 class="title">Food</h1><div class="seg" role="tablist">${[['diary','Diary'],['supps','Supplements'],['spend','Spending']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${foodTab===k}" data-a="ftab" data-k="${k}">${l}</button>`).join('')}</div>${foodTab==='supps'?vSupps():foodTab==='spend'?vSpend():vDiary()}`}
 function vDiary(){
+ if(F.current())return vPlanDiary();
  const d=foodDate,isT=d===St.ymd(),tt=St.dayTotals(d),tg=St.targetsFor(d),es=St.dayEntries(d),dt=St.dayType(d),wd=St.pd(d).getDay(),weekday=wd>0&&wd<6;
  const slots=['breakfast','lunch','dinner'],empty=slots.filter(k=>!es.some(e=>e.meal===k)&&usual(k)),due=weekday?empty[0]:null;
  const other=dt==='train'?'rest':'train',nm={train:'training',rest:'rest'};
  let h=`<header class="hd food"><button type="button" class="icon-btn bare" data-a="fd" data-n="-1" aria-label="Previous day">‹</button><h2>${isT?'Today':esc(fmtDate(d))}</h2><button type="button" class="icon-btn bare" data-a="fd" data-n="1" aria-label="Next day" ${isT?'disabled':''}>›</button><span class="sp"></span><button type="button" class="btn sm ghost" data-a="foods">Food library</button></header>
+ ${isT?`<button type="button" class="f-invite" data-a="meals-plan"><span class="f-row3" aria-hidden="true">${['oats','curry','beans'].map(k=>A.meal(k)).join('')}</span><span class="sp"><b>Pick a meal plan</b><span class="fine">Four plans, sized to you</span></span><span class="chev" aria-hidden="true">›</span></button>`:''}
  <div class="cols"><section><div class="lefts">${leftNum(tt.p,tg.p,'g','protein','prot')}${leftNum(tt.kcal,tg.kcal,'','kcal','kcal')}</div>
  <p class="fine">Targets for a ${nm[dt]} day. <button type="button" class="link" data-a="daytype" data-k="${other}">Switch to ${nm[other]} day</button></p>
  <div class="quick">${weekday&&empty.length===3?`<button type="button" class="btn sm" data-a="tpl">Log all usual meals</button>`:''}<button type="button" class="btn sm ghost" data-a="copyday">Copy previous day</button><button type="button" class="btn sm ghost" data-a="meals">Saved meals</button></div></section><div>`;
@@ -479,6 +492,89 @@ function vDiary(){
   ${list.length?`<button type="button" class="link quiet" data-a="savemeal" data-m="${k}">Save as meal</button>`:''}
   ${u?`<p class="fine">${shake?esc(u.name):'Your usual'}: ${u.items.map(x=>{const f=St.foodById(x.foodId);return f?esc(f.name.replace(/ \(.*\)|,.*/g,'').toLowerCase())+(x.unit==='g'?` ${r1(x.qty)} g`:x.qty==1?'':` ×${r1(x.qty)}`):''}).filter(Boolean).join(', ')}. About ${Math.round(ut.kcal)} kcal, ${Math.round(ut.p)} g protein.</p><button type="button" class="btn ${k===due?'hot':'ghost sm'}" data-a="usual" data-m="${k}">${shake?'Log '+esc(u.name.toLowerCase()):'Log usual '+l.toLowerCase()}</button>`:''}</section>`}).join('');
  return h+`</div></div><p class="fine pad">Values are editable estimates. They depend on ingredients, portion sizes and cooking.</p>`;
+}
+/* ---------- meal plans ---------- */
+const macro=(m,long)=>`${Math.round(m.kcal).toLocaleString()} kcal, ${Math.round(m.p)} g${long?' protein':''}`;
+const slotName=k=>k==='snacks'?'Snack':MEALS.find(m=>m[0]===k)[1];
+const dish=(m,x=m.id)=>A.meal(x,m.meat&&F.hasMeat(x)?m.meat:'');
+const meatName={chicken:'Chicken',pork:'Pork',beef:'Beef'};
+const inName=m=>m.meat&&m.id==='curry'?`${meatName[m.meat]} curry and rice`:m.meat?`${m.name} with ${m.meat}`:m.name;
+// Which meal to show big: the first one not logged, skipping meals whose time has passed today
+function nextSlot(open,isT){const h=new Date().getHours(),past=isT?{breakfast:11,lunch:16}:{};return open.find(k=>h<(past[k]||24))||null}
+const foodRow=e=>`<button type="button" class="food-row" data-a="entry" data-id="${esc(e.id)}"><span class="sp">${esc(e.name)}${e.manual?'':` <small>${r1(e.qty)}${e.unit==='g'?' g':'×'}</small>`}</span><span class="fk">${Math.round(e.kcal)} kcal</span><span class="fp">${r1(e.p)} g</span></button>`;
+function vPlanDiary(){
+ const d=foodDate,isT=d===St.ymd(),tt=St.dayTotals(d),tg=St.targetsFor(d),es=St.dayEntries(d),dt=St.dayType(d),day=F.planned(d),plan=F.current(),other=dt==='train'?'rest':'train';
+ const open=F.SLOTS.filter(k=>!es.some(e=>e.meal===k)),nx=nextSlot(open,isT),m=nx&&day[nx];
+ return`<header class="hd food"><button type="button" class="icon-btn bare" data-a="fd" data-n="-1" aria-label="Previous day">‹</button><h2>${isT?'Today':esc(fmtDate(d))}</h2><button type="button" class="icon-btn bare" data-a="fd" data-n="1" aria-label="Next day" ${isT?'disabled':''}>›</button><span class="sp"></span><button type="button" class="btn sm ghost" data-a="foods">Food library</button></header>
+ <div class="cols"><section><div class="lefts">${leftNum(tt.p,tg.p,'g','protein','prot')}${leftNum(tt.kcal,tg.kcal,'','kcal','kcal')}</div>
+ <p class="fine f-now"><b>${esc(plan.name)}</b> <button type="button" class="link" data-a="meals-plan">Change plan</button><br>Portions for a ${dt==='train'?'gym':'rest'} day. <button type="button" class="link" data-a="daytype" data-k="${other}">Switch to ${other==='train'?'gym':'rest'} day</button></p>
+ ${m?`<section class="f-next ${plan.look}"><div class="f-art" aria-hidden="true">${dish(m)}</div><p class="f-k">${isT?`${slotName(nx)} is next`:slotName(nx)}</p><h2>${esc(inName(m))}</h2><p class="f-l">${esc(F.list(m))}</p><p class="f-l"><b>${macro(m,1)}</b></p><div class="f-bs"><button type="button" class="btn" data-a="plan-log" data-m="${nx}">Log ${slotName(nx).toLowerCase()}</button><button type="button" class="btn f-lite" data-a="plan-swap" data-m="${nx}" aria-label="Swap ${slotName(nx).toLowerCase()}">Swap</button></div><button type="button" class="link f-else" data-a="add" data-m="${nx}">Ate something else?</button></section>`:''}
+ <div class="quick"><button type="button" class="btn sm ghost" data-a="copyday">Copy previous day</button><button type="button" class="btn sm ghost" data-a="meals">Saved meals</button></div></section>
+ <div class="f-list">${F.SLOTS.filter(k=>k!==nx).map(k=>{const l=es.filter(e=>e.meal===k),x=day[k],nm=slotName(k),t=l.reduce((a,e)=>({kcal:a.kcal+(+e.kcal||0),p:a.p+(+e.p||0)}),{kcal:0,p:0});
+  if(l.length)return`<section class="meal"><div class="meal-hd"><h2>${nm}</h2><span>${macro(t)}</span><button type="button" class="link" data-a="add" data-m="${k}" aria-label="Add to ${nm.toLowerCase()}">Add</button></div>${l.map(foodRow).join('')}<button type="button" class="link quiet" data-a="savemeal" data-m="${k}">Save as meal</button></section>`;
+  return`<section class="f-row"><div class="f-pic" aria-hidden="true">${dish(x)}</div><div class="sp"><p class="f-k">${nm}</p><h2>${esc(inName(x))}</h2><p class="fine">${macro(x,1)}</p><div class="f-ls"><button type="button" class="link" data-a="plan-swap" data-m="${k}" aria-label="Swap ${nm.toLowerCase()}">Swap</button><button type="button" class="link" data-a="add" data-m="${k}" aria-label="Add something else to ${nm.toLowerCase()}">Something else</button></div></div><button type="button" class="f-plus" data-a="plan-log" data-m="${k}" aria-label="Log ${nm.toLowerCase()}: ${esc(inName(x))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></section>`}).join('')}</div></div>
+ <p class="fine pad">Portions and values are estimates. They depend on ingredients and cooking. Weigh meat, rice and pasta cooked.</p>`;
+}
+function vMeals(){
+ const s=F.suggested(),t=s||S.settings.targets,d=F.details(),cur=F.current(),out=F.off(),n=x=>Math.round(x).toLocaleString();
+ return`<div class="f-hero"><div class="hd food"><button type="button" class="icon-btn bare" data-a="ftab" data-k="diary" aria-label="Back to Food">‹</button><h2>Choose your meals</h2></div><div class="f-art" aria-hidden="true">${A.meal(F.okMeal('khichdi')?'khichdi':'tofu')}</div>
+  <p class="f-big">${n(t.train.kcal)}</p><p class="f-sub">kcal on a gym day</p><div class="f-trio"><p><b>${n(t.rest.kcal)}</b>kcal, rest day</p><p><b>${t.train.p}${!s&&t.rest.p!==t.train.p?` / ${t.rest.p}`:''} g</b>${s?'protein or more':'protein now'}</p></div>
+  ${s?`<p class="f-sub f-me">${U.label()==='lb'?`${Math.floor(Math.round(d.cm/2.54)/12)} ft ${Math.round(d.cm/2.54)%12} in`:`${r1(d.cm)} cm`}, ${U.show(d.kg)} ${U.label()}, ${named(P.GOALS,d.goal).toLowerCase()}. <button type="button" class="link" data-a="meals-size">Edit</button></p>`
+   :`<p class="f-sub f-me f-ask">These are your targets now. Add a few details to size every plan to you.</p><button type="button" class="btn hot" data-a="meals-size">Size it to me</button>`}</div>
+ <button type="button" class="f-eat" data-a="meals-eat"><span class="f-row3 sm" aria-hidden="true">${(out.length?F.EATS.filter(e=>!out.includes(e[0])):F.EATS).slice(0,3).map(e=>`<i>${A.item(e[0])}</i>`).join('')}</span><span class="sp"><b>Foods I eat</b><span class="fine">${out.length?`Leaving out ${esc(F.EATS.filter(e=>out.includes(e[0])).map(e=>e[1].toLowerCase()).join(', '))}`:'Everything. Tap to leave any out.'}</span></span><span class="chev" aria-hidden="true">›</span></button>
+ <div class="f-cards">${F.ordered().map(p=>{const m=F.mealsOf(p),mt=p.no?'':F.meatNow()||'';return`<section class="f-card ${p.look}"><div class="f-art" aria-hidden="true">${A.meal(Object.values(m).includes(p.art)?p.art:m.dinner,F.hasMeat(p.art)?mt:'')}</div>${cur===p?'<p class="tags"><span>Your plan now</span></p>':''}<h2>${esc(p.name)}</h2><p class="f-ln">${esc(p.line)}</p>
+  <ul class="f-day">${F.SLOTS.map(k=>`<li><span aria-hidden="true">${A.meal(m[k],F.hasMeat(m[k])?mt:'')}</span><b class="vh">${slotName(k)}: </b>${esc(F.MEALS[m[k]].s||F.MEALS[m[k]].n)}</li>`).join('')}</ul><button type="button" class="btn wide" data-a="meals-see" data-k="${p.id}" aria-label="See the portions of ${esc(p.name)}">See the portions</button></section>`}).join('')}</div>
+ ${cur?'<button type="button" class="link quiet" data-a="meals-stop">Stop using a meal plan</button>':''}
+ <p class="fine pad">Targets are estimates for healthy adults: a standard formula for energy, and 1.8 to 2 g of protein per kg. If you are pregnant, under 18, or have kidney disease, diabetes or an eating disorder, ask a doctor or dietitian first.</p>`;
+}
+const meatPick=(id,meat)=>{const l=F.meats();return l.length?`<div class="f-meats" role="radiogroup" aria-label="Meat">${l.map(k=>`<button type="button" role="radio" aria-checked="${k===meat}" data-meat="${k}">${A.meal(id,k)}<b>${meatName[k]}</b></button>`).join('')}</div>`:''};
+function mealPlanSheet(id){
+ const p=F.byId(id),t=F.suggested()||S.settings.targets,now=F.current()===p,meals=F.mealsOf(p),mm=Object.values(meals).filter(F.hasMeat).pop();let kind=St.dayType(St.ymd()),meat=F.meatNow();
+ const body=()=>{const day=F.dayOf(p,t[kind],meat),all=Object.values(day).reduce((a,m)=>({kcal:a.kcal+m.kcal,p:a.p+m.p}),{kcal:0,p:0});
+  return`<p class="f-tot"><b>${Math.round(all.kcal).toLocaleString()}</b> kcal <b>${Math.round(all.p)}</b> g protein</p>${mm?meatPick(mm,meat):''}${F.SLOTS.map(k=>{const m=day[k];return`<div class="f-row"><div class="f-pic" aria-hidden="true">${dish(m)}</div><div class="sp"><p class="f-k">${slotName(k)}</p><h3>${esc(inName(m))}</h3><p class="fine">${esc(F.list(m))}</p></div><p class="f-pr"><b>${Math.round(m.p)} g</b>${Math.round(m.kcal)} kcal</p></div>`}).join('')}`};
+ sheet(esc(p.name),`<div class="seg small" role="radiogroup" aria-label="Day">${[['train','Gym day'],['rest','Rest day']].map(([k,l])=>`<button type="button" role="radio" aria-checked="${k===kind}" data-kind="${k}">${l}</button>`).join('')}</div><div id="fb">${body()}</div><div class="use"><button type="button" class="btn big hot wide" data-use>${now?'Save':'Use this plan'}</button></div>`,sh=>{
+  sh.classList.add('f-sh',p.look);sh.querySelector('.sh-hd').insertAdjacentHTML('beforeend',`<div class="f-art" aria-hidden="true">${A.meal(Object.values(meals).includes(p.art)?p.art:meals.dinner,F.hasMeat(p.art)?meat||'':'')}</div>`);
+  sh.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+   if(b.dataset.kind){kind=b.dataset.kind;sh.querySelectorAll('[data-kind]').forEach(y=>y.setAttribute('aria-checked',y===b));sh.querySelector('#fb').innerHTML=body()}
+   if(b.dataset.meat){meat=b.dataset.meat;sh.querySelector('#fb').innerHTML=body();sh.querySelector(`[data-meat=${meat}]`).focus({preventScroll:true})}
+   if('use' in b.dataset){b.disabled=true;const undo=await F.use(id,meat);foodTab='diary';foodDate=St.ymd();closeSheet();render();scrollTo(0,0);toast(now?'Plan saved':`${p.name} is your meal plan`,async()=>{await undo();render()})}})});
+}
+function sizeSheet(){
+ const d=F.details(),p={cm:d.cm,goal:d.goal},f={sex:d.sex,day:d.day};
+ sheet('Size my meals',`<div class="f-peek" aria-hidden="true">${A.meal('oats')}${A.meal('khichdi')}${A.meal('tofu')}</div>${bodyFields(p)}
+  <label class="lbl" for="fa">Age</label><input id="fa" class="f-age" inputmode="numeric" value="${d.age||''}">
+  ${pickSeg(p,'goal',P.GOALS,'What you want most')}${pickSeg(f,'sex',[['f','Female'],['m','Male'],['x','Skip']],'Sex, for the calorie formula')}${pickSeg(f,'day',[['sit','Mostly sitting'],['feet','On my feet']],'Your day outside the gym')}
+  <p class="fine">Skip uses the middle of the two formulas. This stays on your device. A new weight is also added to your weight log.</p>
+  <div class="row2"><button type="button" class="btn big hot wide" data-ok>See my meals</button></div>`,sh=>{
+  sh.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;onPick(sh,b,p,['goal']);onPick(sh,b,f,['sex','day']);
+   if('ok' in b.dataset){const h=readBody(sh,p);if(!h)return;const a=St.num(sh.querySelector('#fa').value);
+    if(!(a>=18&&a<=100)){toast(a>0&&a<18?'Sizing is for adults only':'Check your age');return sh.querySelector('#fa').focus()}
+    const miss=!p.goal?'goal':!f.sex?'sex':!f.day?'day':'';if(miss){toast({goal:'Pick what you want most',sex:'Pick one, or Skip',day:'Pick how active your day is'}[miss]);return sh.querySelector(`[data-${miss}]`).focus()}
+    b.disabled=true;S.settings.profile={...(S.settings.profile||{}),cm:h.cm,goal:p.goal};await keepWeight(h.kg);await F.save({age:Math.round(a),sex:f.sex,day:f.day});
+    const t=F.suggested(),cur=F.current();if(cur&&t){S.settings.targets=t;await St.kv('settings',S.settings)}
+    foodTab='meals';closeSheet();render();scrollTo(0,0);if(cur)toast('Your portions are updated')}})});
+}
+function eatsSheet(){
+ const out=new Set(F.off());
+ sheet('Foods I eat',`<p class="fine f-top">Tap a food to leave it out of your meals and swaps. Only on this device.</p><div class="f-tiles">${F.EATS.map(([k,l])=>`<button type="button" class="f-${k}" aria-pressed="${!out.has(k)}" data-eat="${k}">${A.item(k)}<span class="f-ck" aria-hidden="true">${CHECK}</span>${l}</button>`).join('')}</div><p class="fine">For a serious allergy, always check the label as well.</p><div class="row2"><button type="button" class="btn big hot wide" data-ok>Save</button></div>`,sh=>{
+  sh.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+   if(b.dataset.eat){const k=b.dataset.eat;out.has(k)?out.delete(k):out.add(k);b.setAttribute('aria-pressed',!out.has(k))}
+   if('ok' in b.dataset){b.disabled=true;await F.save({off:[...out]});closeSheet();render();toast('Saved')}})});
+}
+function swapSheet(slot){
+ const date=foodDate,plan=F.current(),base=F.baseFor(date)[slot],was=F.planned(date)[slot],nm=slotName(slot).toLowerCase(),every=!!(F.cfg().swaps||{})[slot];let id=was.id,meat=was.meat||F.meatNow();
+ const make=(x,k)=>F.instead(base,x,F.hasMeat(x)?k:null,plan),opts=F.options(slot);if(!opts.includes(base.id))opts.unshift(base.id);
+ const body=()=>{const m=make(id,meat);return`<div class="f-row f-sel"><div class="f-pic" aria-hidden="true">${dish(m)}</div><div class="sp"><h3>${esc(inName(m))}</h3><p class="fine">${esc(F.list(m))}</p></div><p class="f-pr"><b>${Math.round(m.p)} g</b>${Math.round(m.kcal)} kcal</p></div>
+  ${F.hasMeat(id)?`<div class="f-meats" role="radiogroup" aria-label="Meat">${F.meats().map(k=>{const x=make(id,k),i=x.items.find(i=>i.foodId===F.cutOf(k,plan));return`<button type="button" role="radio" aria-checked="${k===meat}" data-meat="${k}">${A.meal(id,k)}<b>${meatName[k]}</b><small>${i.qty}\u00a0g, ${Math.round(x.kcal)}\u00a0kcal</small></button>`}).join('')}</div>`:''}
+  <p class="lbl">Or have</p>${opts.filter(x=>x!==id).map(x=>{const o=make(x,meat);return`<button type="button" class="f-row" data-id="${x}"><span class="f-pic" aria-hidden="true">${dish(o)}</span><span class="sp"><b class="f-n">${esc(F.hasMeat(x)?F.MEALS[x].n:inName(o))}</b><span class="fine">${F.hasMeat(x)?esc(F.meats().map(k=>meatName[k]).join(', ').replace(/, ([^,]*)$/,' or $1')):esc(F.list(o))}</span></span><span class="f-pr"><b>${Math.round(o.p)} g</b>${Math.round(o.kcal)} kcal</span></button>`}).join('')}`};
+ const label=()=>id===was.id&&(!was.meat||meat===was.meat)?`Keep this ${nm}`:`Swap ${nm}`;
+ sheet(`Swap ${nm}`,`<div id="fb">${body()}</div><div class="use"><label class="toggle sw">Use this every time<input type="checkbox" role="switch" id="fe" ${every?'checked':''}></label><button type="button" class="btn big hot wide" data-ok>${label()}</button></div>`,sh=>{
+  const draw=()=>{sh.querySelector('#fb').innerHTML=body();sh.querySelector('[data-ok]').textContent=label()};
+  sh.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+   if(b.dataset.meat){meat=b.dataset.meat;draw();sh.querySelector(`[data-meat=${meat}]`).focus({preventScroll:true})}
+   if(b.dataset.id){id=b.dataset.id;draw();sh.scrollTop=0;(sh.querySelector('[role=radio][aria-checked=true]')||sh.querySelector('[data-ok]')).focus({preventScroll:true})}
+   if('ok' in b.dataset){const ev=sh.querySelector('#fe').checked;if(id===was.id&&(!was.meat||meat===was.meat)&&ev===every)return closeSheet();b.disabled=true;
+    const undo=await F.swap(date,slot,id,F.hasMeat(id)?meat:null,ev,every),y=scrollY;closeSheet();render();scrollTo(0,y);toast(ev?`Saved for every ${nm}`:'Swapped',async()=>{await undo();render()})}})});
 }
 function addSheet(meal,date){
  const recents=[];for(const e of [...S.entries].sort((a,b)=>(b.t||0)-(a.t||0))){if(e.foodId&&!recents.some(r=>r.foodId===e.foodId)){recents.push(e)}if(recents.length>=8)break}
@@ -664,6 +760,7 @@ function askText(topic,note){
   if(S.supps.length)L.push('Supplements:\n'+S.supps.map(x=>`- ${x.name}${x.when==='food'?', logged with food':`: ${x.dose||'?'} ${x.unit}, ${x.when==='daily'?'every day':'training days'}${x.caf?`, ${x.caf} mg caffeine`:''}`}`).join('\n'));
   const pr=St.proteinPrices();if(pr.length)L.push('What I pay per 30 g of protein:\n'+pr.map(x=>`- ${St.buyKind(x.cat).name}: ${cur}${x.per30.toFixed(2)}`).join('\n'));
   if(S.settings.budget)L.push(`Monthly budget: ${cur}${S.settings.budget}.`);
+  if(topic==='food'&&F.current()){const o=F.EATS.filter(e=>F.off().includes(e[0])).map(e=>e[1].toLowerCase()).join(', ');L.push(`Meal plan I follow: ${F.current().name}.`+(o?` I do not eat: ${o}.`:''))}
   if(topic==='food'){const m={};S.entries.slice(-150).forEach(e=>{m[e.name]=(m[e.name]||0)+1});const top=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,12).map(x=>x[0]);if(top.length)L.push('Foods I log most: '+top.join(', ')+'.')}}
  return L.join('\n\n')}
 function askSheet(topic='train'){
@@ -825,6 +922,10 @@ async function act(a,b){
  case'usual':case'tpl':{b.disabled=true;const added=[],ks=a==='usual'?[b.dataset.m]:['breakfast','lunch','dinner'];for(const k of ks){const m=usual(k);if(m)added.push(...await St.logMeal(m,foodDate,k))}const y=scrollY;render();scrollTo(0,y);return toast(a==='usual'?(b.dataset.m==='snacks'?'Shake added':`Usual ${b.dataset.m} added`):'Usual meals added',async()=>{for(const x of added)await St.delEntry(x.id);render()})}
  case'copyday':{const d=St.pd(foodDate);d.setDate(d.getDate()-1);const prev=St.dayEntries(St.ymd(d));if(!prev.length)return toast('Nothing logged the day before');const added=[];for(const e of prev)added.push(await St.addEntry(Object.assign({},e,{id:undefined,t:undefined,date:foodDate})));render();return toast(`Copied ${added.length} entries`,async()=>{for(const a of added)await St.delEntry(a.id);render()})}
  case'meals':return mealsSheet();
+ case'meals-plan':foodTab='meals';render();return scrollTo(0,0);case'meals-see':return mealPlanSheet(b.dataset.k);case'meals-size':return sizeSheet();case'meals-eat':return eatsSheet();
+ case'meals-stop':{const undo=await F.stop();foodTab='diary';render();scrollTo(0,0);return toast('Meal plan stopped. Your targets stay.',async()=>{await undo();render()})}
+ case'plan-swap':return swapSheet(b.dataset.m);
+ case'plan-log':{b.disabled=true;const k=b.dataset.m,added=await F.log(foodDate,k),y=scrollY;buzz();render();scrollTo(0,y);return toast(`${slotName(k)} logged`,async()=>{for(const x of added)await St.delEntry(x.id);render()})}
  case'foods':return foodsSheet();
  case'savemeal':{const list=St.dayEntries(foodDate).filter(e=>e.meal===b.dataset.m&&e.foodId);if(!list.length)return toast('Only library foods can be saved in a meal');
   sheet('Save as meal',`<label class="lbl" for="mn">Name</label><input id="mn" value="${esc(MEALS.find(m=>m[0]===b.dataset.m)[1])} favourite" autofocus><div class="row2"><button type="button" class="btn pri" data-ok>Save meal</button></div>`,sh=>{sh.querySelector('[data-ok]').onclick=async()=>{const m={id:St.uid('m'),name:sh.querySelector('#mn').value.trim()||'Meal',template:b.dataset.m,items:list.map(e=>({foodId:e.foodId,qty:e.qty,unit:e.unit}))};await St.DB.put('meals',m);S.meals.push(m);closeSheet();toast('Meal saved')}});return}
