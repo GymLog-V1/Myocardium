@@ -61,7 +61,7 @@ diffuseColor.rgb *= vColor.rgb;
   fnBelly = smoothstep(0.25, 0.7, (diffuseColor.r - diffuseColor.g) / max(diffuseColor.r, 1e-4));
   diffuseColor.rgb *= mix(vec3(1.0), uBelly, fnBelly);      // deeper, less candy-like red under real-time lights
   float fnLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-  diffuseColor.rgb = mix(diffuseColor.rgb, min(vec3(pow(fnLum,uGrey.y)) * uGrey.x, vec3(0.85)) * mix(vec3(1.0, 0.93, 0.86), vec3(1.0, 0.86, 0.84), fnBelly), uDim);
+  diffuseColor.rgb = mix(diffuseColor.rgb, min(vec3(pow(fnLum,uGrey.y)) * uGrey.x, vec3(0.85)) * mix(vec3(1.0, 0.93, 0.86), uRest, fnBelly), uDim);
   float fnK = uTint.a * mix(uTendon, 1.0, fnBelly);
   diffuseColor.rgb = mix(diffuseColor.rgb, uTint.rgb * min(0.06 + fnLum * 4.4, 0.95), fnK);
   // Deep style: diagonal screen-space stripes over a muscle that stands in for a deeper one.
@@ -115,7 +115,7 @@ export function createMuscleMaterial(shared, { fibre = false } = {}) {
   const u = {
     uTint: { value: new THREE.Vector4(0, 0, 0, 0) },   // rgb = role/selection colour (linear), a = amount
     uGlow: { value: new THREE.Vector2(0, 0) },          // x = emissive strength, y = pulse depth
-    uDim: { value: 0 }, uBelly: shared.belly, uGrey: shared.grey,                                // 0 normal .. 1 desaturated (non-participating)
+    uDim: { value: 0 }, uBelly: shared.belly, uGrey: shared.grey, uRest: shared.rest,                                // 0 normal .. 1 desaturated (non-participating)
     uTendon: { value: 0.3 },                            // share of the tint that tendon takes
     uHatch: { value: new THREE.Vector4(0, 0, 0, 0) },  // rgb = stripe colour (linear), a = amount (deep style)
     uRim: { value: new THREE.Vector4(shared.rim.r, shared.rim.g, shared.rim.b, 0.16) },
@@ -133,7 +133,7 @@ export function createMuscleMaterial(shared, { fibre = false } = {}) {
       .replace('#include <common>', `#include <common>\nuniform float uBulge;${useFibre ? '\nvarying vec2 vFnUv;' : ''}`)
       .replace('#include <begin_vertex>', `${VERT_BULGE}${useFibre ? 'vFnUv = uv;' : ''}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec4 uTint;\nuniform vec2 uGlow;\nuniform float uDim;\nuniform vec3 uBelly;\nuniform vec2 uGrey;\nuniform float uTendon;\nuniform vec4 uRim;\nuniform float uPulse;\nuniform float uCurv;\nuniform vec4 uHatch;\nuniform float uHatchFreq;\nfloat fnBelly = 0.0;\nfloat fnStripe = 0.0;' + (useFibre ? '\nuniform sampler2D uFibre;\nuniform float uFibreAmount;\nvarying vec2 vFnUv;\nvec2 fnTexel = vec2(0.0);' : ''))
+      .replace('#include <common>', '#include <common>\nuniform vec4 uTint;\nuniform vec2 uGlow;\nuniform float uDim;\nuniform vec3 uBelly;\nuniform vec2 uGrey;\nuniform vec3 uRest;\nuniform float uTendon;\nuniform vec4 uRim;\nuniform float uPulse;\nuniform float uCurv;\nuniform vec4 uHatch;\nuniform float uHatchFreq;\nfloat fnBelly = 0.0;\nfloat fnStripe = 0.0;' + (useFibre ? '\nuniform sampler2D uFibre;\nuniform float uFibreAmount;\nvarying vec2 vFnUv;\nvec2 fnTexel = vec2(0.0);' : ''))
       .replace('#include <color_fragment>', FRAG_COLOR)
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <emissivemap_fragment>', FRAG_EMISSIVE)

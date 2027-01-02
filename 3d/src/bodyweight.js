@@ -99,9 +99,10 @@ export const BODYWEIGHT={
   phases:[[.42,'Pulling up','Pull your elbows down in front of you, close to your sides.'],[.5,'Top','Chin over the bar, chest up.'],[.9,'Lowering','Lower slowly all the way.'],[1.01,'Hang','Arms straight, palms facing you, hands shoulder-width.']],
   roles:{primary:['latissimus_dorsi'],secondary:['biceps','teres_major','deltoid_posterior','midtraps'],stabilizer:['infraspinatus','pectoralis_major_sternocostal','external_oblique','grip']},groups:{...PULL,biceps:['Biceps','Front of the upper arm. They bend the elbow. In a study of 25 people, they worked harder with palms facing you than facing away.',BICEPS]},
   hidden:'The rhomboids and the brachialis help too, under other muscles.'},
+ // the woman stops two degrees lower, where the bar reaches her chest
  'inverted-row':{
   title:'Inverted row',word:'row',clip:'shoulder-press',alt:'Muscle body pulling the chest to a low bar with the heels on the floor, with the lats and mid traps in red',aria:'Muscle body doing an inverted row under a low bar.',view:{h:1.45,w:2.15,y:.46,z:0,tilt:1.34,turn:2.0},
-  free:base({shadow:[.75,1.5,0,0],parts:RIG(.8,-.3,.58),move:f=>{const u=rep(f),a=mix(9.5,30,u)*D,A=[.062,.67],h=[A[0]+LEG*Math.sin(a),A[1]-LEG*Math.cos(a)];
+  free:base({shadow:[.75,1.5,0,0],parts:RIG(.8,-.3,.58),move:(f,she)=>{const u=rep(f),a=mix(9.5,she?28:30,u)*D,A=[.062,.67],h=[A[0]+LEG*Math.sin(a),A[1]-LEG*Math.cos(a)];
     return{hip:[0,...h],tip:-90+a/D,neck:6,...both({at:[.09,...A],pole:[.06,1,.3],pitch:80-a/D},{at:[.26,.8,-.3],pole:[1,-.9,-.35],thumb:[-1,0,0],lift:mix(.15,0,u),blades:mix(-12,14,u)})}}}),
   phases:[[.42,'Pulling','Pull your chest to the bar. Body straight from head to heels.'],[.5,'Top','Shoulder blades together, hips up.'],[.9,'Lowering','Lower slowly until your arms are straight.'],[1.01,'Bottom','Body in one line. Bend your knees to make it easier.']],
   roles:{primary:['latissimus_dorsi','midtraps'],secondary:['deltoid_posterior','biceps','teres_major'],stabilizer:['trapezius_upper','gluteus_maximus','hamstrings','grip']},groups:{...PULL,midtraps:['Mid and lower traps','Middle of the back. They pull the shoulder blades together.',MIDTRAPS],hamstrings:['Hamstrings','Back of the thigh. They keep your hips up.',HAMS]},

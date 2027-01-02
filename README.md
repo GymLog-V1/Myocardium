@@ -31,7 +31,7 @@ Data saved by the earlier version of this app (`gymlog-v1` in localStorage) is i
 - `gear/`, `js/gear.js`: pictures of the gym gear, our own 3D renders (how to remake them: `gear/README.md`)
 - `js/meals.js`: the four meal plans, daily targets, portion sizing, foods left out and swaps
 - `js/art.js`: the food drawings, made in code
-- `body/`: still pictures of the body (one per colour) and `parts.png`, which marks where each muscle is, so the map shows at once and offline
+- `body/`: still pictures of the body (one per colour) and `parts.png`, which marks where each muscle is, so the map shows at once and offline; `f/` holds the same four for the woman
 - `js/ui.js`: screens, sheets, rest timer and charts
 - `sw.js`: offline cache. Bump `CACHE` on every deploy.
 - `fonts/anton.woff2`: Anton display face (SIL Open Font License, see `fonts/OFL.txt`)

@@ -6,6 +6,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createMuscleMaterial,createBoneMaterial,applyMuscleState} from './materials.js';
 import {createFibreTexture} from './fibre.js';
+import {makeWoman,hang,stand as sheetPose,calm} from './woman.js';
 import ARMS from './arms.json';
 import {EXERCISES,SHORT} from './exercises.js';
 
@@ -13,8 +14,10 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const t0=performance.now();
 // ?map=1 is the body on Kairos's Body tab: front and back side by side, standing still, coloured by the app. It borrows the deadlift's standing pose.
 const MAP=new URLSearchParams(location.search).has('map');document.body.classList.toggle('map',MAP);
+// ?body=f is the woman: her own drawn body (woman.js) on the same skeleton, so every lift works for both.
+const SHE=new URLSearchParams(location.search).get('body')==='f',STILL=k=>`still-${SHE?'f-':''}${k}.jpg`;
 const asked=MAP?'deadlift':new URLSearchParams(location.search).get('ex'),EXID=Object.hasOwn(EXERCISES,asked)?asked:'squat',EX=EXERCISES[EXID],GROUPS=EX.groups;
-document.title=EX.title+' in 3D · Kairos';$('h1').textContent=EX.title;if(MAP)$('#still').remove();else{$('#still').src=`still-${EXID}.jpg`;$('#still').alt=EX.alt}$('#view').setAttribute('aria-label',(MAP?'Muscle body, front and back, coloured by how long ago each muscle was trained. The list below says the same in words.':EX.aria)+' Use the left and right arrow keys to turn it.');$('#hidden').textContent=EX.hidden;
+document.title=EX.title+' in 3D · Kairos';$('h1').textContent=EX.title;if(MAP)$('#still').remove();else{$('#still').src=STILL(EXID);$('#still').alt=EX.alt}$('#view').setAttribute('aria-label',(MAP?'Muscle body, front and back, coloured by how long ago each muscle was trained. The list below says the same in words.':EX.aria)+' Use the left and right arrow keys to turn it.');$('#hidden').textContent=EX.hidden;
 const parts=id=>GROUPS[id]?GROUPS[id][2]:[id];
 const ROLES=Object.fromEntries(Object.entries(EX.roles).map(([r,l])=>[r,l.flatMap(parts)]));
 const groupOf=id=>Object.keys(GROUPS).find(k=>GROUPS[k][2].includes(id))||id;
@@ -47,7 +50,7 @@ function setup(){
 }
 
 function adopt(){
- const shared={pulse:{value:0},curvature:{value:2.2},hatchFreq:{value:.05},rim:new Color('#ffffff'),fibre:{value:createFibreTexture(512,256,4)},fibreAmount:{value:2},belly:{value:new Vector3(.86,1.75,1.45)},grey:{value:new Vector2(1.2,.55)}};
+ const shared={pulse:{value:0},curvature:{value:2.2},hatchFreq:{value:.05},rim:new Color('#ffffff'),fibre:{value:createFibreTexture(512,256,4)},fibreAmount:{value:2},belly:{value:SHE?new Vector3(.9,2.3,2.1):new Vector3(.86,1.75,1.45)},grey:{value:new Vector2(1.2,.55)},rest:{value:SHE?new Vector3(1.06,.7,.63):new Vector3(1,.86,.84)}};
  const full=g=>/neck|head|hands|feet/.test(g)?0:/forearms|lower_legs/.test(g)?.6:g==='core'?.45:1;
  root.traverse(n=>{
   if(n.isBone)B[n.name]=n;
@@ -115,8 +118,8 @@ function readyHinge(){
 const LOW=HG?.low??PLATE,barY=u=>LOW+(stand.top-LOW)*u,barZ=u=>{const f=u*(zs.length-1),i=Math.min(zs.length-2,Math.floor(f));return zs[i]+(zs[i+1]-zs[i])*(f-i)};
 // How high the shoulders are when straight arms hold the bar at (y,z). `sz` is how far forward the shoulders are.
 function shoulderY(y,z,sz=stand.S.z){const g=grip.Left;let th=0,sy=y+.55;for(let i=0;i<6;i++){const o=g.off.clone().applyQuaternion(Q().setFromAxisAngle(X,th)),wx=HX-o.x-stand.sx,wz=z-o.z-sz,wy=-Math.sqrt(Math.max(.01,stand.L**2-wx*wx-wz*wz));sy=y-o.y-wy;th=Math.atan2(wz,wy)-Math.atan2(g.fore.z,g.fore.y)}return sy}
-// Front of the shin, knee or thigh at the bar's height.
-function clear(y){const K=wp(B.LeftLeg,V()),A=wp(B.LeftFoot,V()),H=wp(B.LeftUpLeg,V()),f=(P,R,r)=>{const u=Math.min(1,Math.max(0,(y-P.y)/(R.y-P.y)));return P.z+(R.z-P.z)*u+r},k=ease((y-K.y+.06)/.12);return f(A,K,.048)*(1-k)+f(K,H,.09)*k}
+// Front of the shin, knee or thigh at the bar's height. Her thigh is fuller towards the hip.
+function clear(y){const K=wp(B.LeftLeg,V()),A=wp(B.LeftFoot,V()),H=wp(B.LeftUpLeg,V()),f=(P,R,r)=>{const u=Math.min(1,Math.max(0,(y-P.y)/(R.y-P.y)));return P.z+(R.z-P.z)*u+r},k=ease((y-K.y+.06)/.12);return f(A,K,.048)*(1-k)+f(K,H,.09+(SHE?.034*ease((y-K.y-.18)/.1):0))*k}
 // Angle at the ankle between the shin and the line to the hip, for a leg that is d long.
 const atAnkle=(l1,l2,d)=>Math.acos(Math.min(1,(l2*l2+d*d-l1*l1)/(2*l2*d)));
 function hinge(u){restore();const {h,T,phi,A,dx,l1,l2,shin}=stand,y=barY(u),z=barZ(u),r=reach(l1,l2,keys([...HG.knee,[1,EX.tall]],u)),d=Math.sqrt(r*r-dx*dx),
@@ -236,7 +239,7 @@ function handTo(s,sg,p,onChest){if(p.chest){const t=k=>{const v=new Vector3(...p
   const x=(l1*l1-l2*l2+len*len)/(2*len),E=n.clone().multiplyScalar(x).addScaledVector(pole,Math.sqrt(Math.max(0,l1*l1-x*x))),F=n.clone().multiplyScalar(len).sub(E);if(sg<0){flip(E);flip(F)}
   armTo(s,sg,{...p,upper:E.toArray(),fore:F.toArray()},true);if(!p.flat)off.copy(dbs[s].position).sub(wp(B[s+'Hand'],V()))}}
 const D3={Left:{},Right:{}},thigh0={};
-function moveTo(f){restore();const p=FR.move(f),q=angles(p),ax=X.clone().applyQuaternion(q),up=Y.clone().applyQuaternion(q);for(const s of ['Left','Right'])thigh0[s]??=B[s+'UpLeg'].getWorldQuaternion(Q()).invert();
+function moveTo(f){restore();const p=FR.move(f,SHE),q=angles(p),ax=X.clone().applyQuaternion(q),up=Y.clone().applyQuaternion(q);for(const s of ['Left','Right'])thigh0[s]??=B[s+'UpLeg'].getWorldQuaternion(Q()).invert();
  setWorldQ(B.Hips,q.clone().multiply(B.Hips.getWorldQuaternion(Q())));const c=wp(B.LeftUpLeg,V()).add(wp(B.RightUpLeg,V())).multiplyScalar(.5);moveHips(new Vector3(...p.hip).sub(c));
  if(p.curl)for(const [n,k] of [['Spine',.3],['Spine1',.36],['Spine2',.34]])turnBy(B[n],ax,p.curl*k);if(p.bend)for(const n of ['Spine','Spine1','Spine2'])turnBy(B[n],Z.clone().applyQuaternion(q),p.bend/3);if(p.neck)for(const n of ['Neck','Head'])turnBy(B[n],ax,p.neck/2);
  const chestUp=Y.clone().transformDirection(B.Spine2.matrixWorld.clone().multiply(chest1));
@@ -265,8 +268,8 @@ function arm(s,p){const sg=s==='Left'?1:-1,g=grip[s];let th=0;
    setWorldQ(B[s+'Hand'],Q().setFromAxisAngle(X,th).multiply(g.q));
   }}
 
-const resting=m=>EX.idle?EX.idle.test(m.id):EX.free?.gear?.one&&/_right$/.test(m.id)&&/^(deltoid|trapezius|serratus|flexor|extensor|brachio)/.test(m.base); // a one-arm lift leaves the other arm uncoloured
-function paint(){for(const m of muscles){const r=resting(m)?null:roleOf(m.base),mat=m.mesh.material;
+const still=b=>!!EX.idle||!!EX.free?.gear?.one&&/^(deltoid|trapezius|serratus|flexor|extensor|brachio)/.test(b),resting=m=>/_right$/.test(m.id)&&still(m.base); // a one-sided lift leaves the other side uncoloured
+function paint(){calm.value=mode==='all'?0:1;for(const m of muscles){const r=resting(m)?null:roleOf(m.base),mat=m.mesh.material;
   if(isPicked(m.base))applyMuscleState(mat,{color:PICKED,tint:.92,glow:.05,rim:.04});
   else if(mode==='all')applyMuscleState(mat,{dim:0,rim:.04});
   else if(r)applyMuscleState(mat,{color:COLOR[r],tint:.9,glow:.05,rim:.04});
@@ -288,11 +291,13 @@ function legs(){const [lo,hi,up]=range,k=(hipY()-lo)/(hi-lo),dy=EX.low.y+(up-EX.
   const pole=K0.clone().sub(H0);pole.addScaledVector(u,-pole.dot(u)).normalize();
   const x=(l1*l1-l2*l2+d*d)/(2*d),K=H.clone().addScaledVector(u,x).addScaledVector(pole,Math.sqrt(Math.max(0,l1*l1-x*x)));
   swing(B[s+'UpLeg'],wp(B[s+'Leg'],V()).sub(H),K.clone().sub(H));const k1=wp(B[s+'Leg'],V());swing(B[s+'Leg'],wp(B[s+'Foot'],V()).sub(k1),A.clone().sub(k1));setWorldQ(B[s+'Foot'],q)}}
-function pose(){const f=time/clipLen;if(FR)FR.move?moveTo(f):free(lifted(f));else if(HG)hinge(share(f));else{clipPose(Math.min(time,clipLen-.0001));root.updateMatrixWorld(true);turnFeet();legs()}if(!FR)holdBar();
+function pose(){const f=time/clipLen;if(FR)FR.move?moveTo(f):free(lifted(f));else if(HG)hinge(share(f));else{clipPose(Math.min(time,clipLen-.0001));root.updateMatrixWorld(true);turnFeet();legs()}if(!FR)holdBar();hang(EXID==='flat-press',playing);
  const p=PHASES.find(p=>f<p[0]);if($('#phase').textContent!==p[1]){$('#phase').textContent=p[1];$('#cue').textContent=p[2]}
  $('#scrub').value=Math.round(f*1000);$('#scrub').setAttribute('aria-valuetext',p[1]);dirty=true}
 
-function dist(){const a=camera.aspect,h=EX.view.h,w=EX.view.w,t=Math.tan(camera.fov*Math.PI/360)*2;return Math.max(h/t,w/(t*a))}
+// Her ponytail needs a little more room in these.
+const ROOM={'flat-press':[1.24,1.24],'seated-calf':[1.23,1.19],'leg-curl':[1.14,1.14],'chest-row':[1.2,1.06],'rear-delt-fly':[1.35,1.06],'incline-curl':[1.1,1],'incline-press':[1,1.04],'leg-press':[1.07,1.07],'machine-press':[1.04,1],'push-up':[1.2,1.19],'diamond-push-up':[1.2,1.19],'incline-push-up':[1.31,1],'decline-push-up':[1.19,1.18],'pike-push-up':[1.21,1.17],'inverted-row':[1.15,1.11],plank:[1.23,1.21],'side-plank':[1.07,1.04],'sit-up':[1.32,1.25],'single-leg-bridge':[1.3,1.27],'slider-leg-curl':[1.25,1.23],'mountain-climber':[1.14,1.12],burpee:[1.03,1.05],'reverse-lunge':[1.1,1],'air-squat':[1.05,1.05],'split-squat':[1.05,1]};
+function dist(){const a=camera.aspect,h=EX.view.h,w=EX.view.w,t=Math.tan(camera.fov*Math.PI/360)*2,[rh,rw]=SHE&&ROOM[EXID]||[1,1];return Math.max(h*rh/t,w*rw/(t*a))}
 function look(az){const d=dist(),pol=EX.view.tilt??1.44;controls.minDistance=d*.3;controls.maxDistance=d*1.5;camera.position.set(Math.sin(az)*Math.sin(pol)*d,Math.cos(pol)*d,Math.cos(az)*Math.sin(pol)*d).add(controls.target);controls.update();dirty=true}
 function resize(first){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;const old=camera.aspect;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);if(first===true)look(EX.view.turn??.56);else if(Math.abs(old-camera.aspect)>.01){const d=dist();controls.minDistance=d*.3;controls.maxDistance=d*1.5;camera.position.sub(controls.target).setLength(d).add(controls.target)}dirty=true}
 
@@ -341,9 +346,9 @@ function half(i){const w=stage.clientWidth/2,h=stage.clientHeight,az=turned+i*Ma
  camera.position.set(Math.sin(az)*d,.87,Math.cos(az)*d);camera.lookAt(0,.87,0);camera.updateMatrixWorld();rig.rotation.y=az;return[i*w,w,h]}
 function drawMap(){if(dead)return;renderer.setScissorTest(true);for(const i of [0,1]){const [x,w,h]=half(i);renderer.setViewport(x,0,w,h);renderer.setScissor(x,0,w,h);renderer.render(scene,camera)}renderer.setScissorTest(false);renderer.setViewport(0,0,stage.clientWidth,stage.clientHeight)}
 let queued=0;const redraw=()=>{queued||=requestAnimationFrame(()=>{queued=0;drawMap()})};
-function paintMap(t){tints=t||{};for(const m of muscles){const c=tints[m.base];applyMuscleState(m.mesh.material,c?{color:new Color(c),tint:.9,glow:.05,rim:.04}:{dim:1,rim:.04})}redraw()}
+function paintMap(t){tints=t||{};calm.value=t?1:0;for(const m of muscles){const c=tints[m.base];applyMuscleState(m.mesh.material,c?{color:new Color(c),tint:.9,glow:.05,rim:.04}:{dim:SHE&&!t?0:1,rim:.04})}redraw()}
 function startMap(){
- controls.dispose();bar.visible=false;shadow.scale.setScalar(.62);time=clipLen*.5;pose();canvas.style.touchAction='pan-y';
+ controls.dispose();bar.visible=false;shadow.scale.setScalar(.62);time=clipLen*.5;pose();if(SHE)sheetPose();canvas.style.touchAction='pan-y';
  const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(w&&h&&!dead){renderer.setSize(w,h,false);drawMap()}};size();new ResizeObserver(size).observe(stage);paintMap();
  let d=null;canvas.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;d={x:e.clientX,y:e.clientY,t:e.timeStamp,a:turned,far:0};canvas.setPointerCapture(e.pointerId)});
  canvas.addEventListener('pointermove',e=>{if(!d||!e.isPrimary)return;const x=e.clientX-d.x;d.far=Math.max(d.far,Math.hypot(x,e.clientY-d.y));if(d.far<8)return;turned=d.a-x*.012;redraw()});
@@ -358,11 +363,11 @@ async function start(){
   DATA=await names;if(!MAP)lists();setup();const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const [b,c]=await Promise.all([L.loadAsync('model/body.glb'),L.loadAsync(`model/${EX.clip||EXID}.glb`)]);
   root=b.scene;scene.add(root);mixer=new AnimationMixer(root);mixer.clipAction(c.animations[0]).play();clipLen=c.animations[0].duration;
-  adopt();if(FR)buildFree();else buildBar();if(FR);else if(HG)readyHinge();else findRange();if(MAP)return startMap();wire();resize(true);paint();pose();setPlay(playing);
+  adopt();if(SHE)muscles.splice(0,muscles.length,...await makeWoman(root,B,still,EX.free?.seat?.pads));if(FR)buildFree();else buildBar();if(FR);else if(HG)readyHinge();else findRange();if(MAP)return startMap();wire();resize(true);paint();pose();setPlay(playing);
   renderer.render(scene,camera);loadS=(performance.now()-t0)/1000;$('#status').textContent='';document.body.classList.add('ready');$('#ran').textContent=`Ready in ${loadS.toFixed(1)} s. Press Play to measure smoothness.`;
   requestAnimationFrame(t=>{last=t;tick(t)});
   // Save the other exercises too, so they open without signal.
-  if(navigator.serviceWorker?.controller)setTimeout(()=>{const all=new Set();for(const k in EXERCISES)if(k!==EXID)all.add(`model/${EXERCISES[k].clip||k}.glb`).add(`still-${k}.jpg`);for(const u of all)fetch(u).catch(()=>{})},4000);
+  if(navigator.serviceWorker?.controller)setTimeout(()=>{const all=new Set();for(const k in EXERCISES)if(k!==EXID)all.add(`model/${EXERCISES[k].clip||k}.glb`).add(STILL(k));for(const u of all)fetch(u).catch(()=>{})},4000);
  }catch(e){fail(e)}
 }
 // Free the graphics memory when leaving, and start clean when coming back.

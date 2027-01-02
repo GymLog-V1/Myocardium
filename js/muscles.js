@@ -63,14 +63,14 @@ function recovery(now=Date.now()){
 // When every muscle a workout trains directly is likely ready (0 when they all are).
 function workoutReady(exIds,rec=recovery(),now=Date.now()){const ks=new Set(exIds.flatMap(id=>(rolesOf(id)||{main:[]}).main));const t=Math.max(0,...rec.groups.filter(g=>ks.has(g.id)).map(g=>g.readyAt));return t>now?t:0}
 
-/* Still pictures of the body, coloured without loading 3D: each pixel comes from the grey, orange or red picture, depending on its muscle. */
-const TINT={recovering:'#d02a1c',nearly:'#ee8a52'},W=390,HT=792;let pics=null;
+/* Still pictures of the body, coloured without loading 3D, his in body/ and hers in body/f/: each pixel comes from the grey, orange or red picture, depending on its muscle. */
+const TINT={recovering:'#d02a1c',nearly:'#ee8a52'},W=390,HT=792;const pics={};
 const img=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=2*W;c.height=HT;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);ok(x.getImageData(0,0,2*W,HT).data)};i.onerror=no;i.src=u});
 async function drawBody(canvas,side,rec){
- try{const [parts,...by]=await(pics||=Promise.all(['parts.png','ready.webp','nearly.webp','recovering.webp'].map(f=>img('body/'+f))));
+ const dir=S.settings.body==='f'?'body/f/':'body/';try{const [parts,...by]=await(pics[dir]||=Promise.all(['parts.png','ready.webp','nearly.webp','recovering.webp'].map(f=>img(dir+f))));
   const at=['ready','nearly','recovering'],pick=[0,...rec.groups.map(g=>at.indexOf(g.state))],x0=side==='back'?W:0;canvas.width=W;canvas.height=HT;const x=canvas.getContext('2d'),o=x.createImageData(W,HT),d=new Uint32Array(o.data.buffer),src=by.map(b=>new Uint32Array(b.buffer));
   for(let y=0,n=0;y<HT;y++)for(let q=0;q<W;q++,n++){const i=y*2*W+x0+q;d[n]=src[pick[Math.round(parts[i*4]/20)]||0][i]}
-  x.putImageData(o,0,0)}catch{pics=null}
+  x.putImageData(o,0,0)}catch{delete pics[dir]}
 }
 const tints=rec=>Object.fromEntries(rec.groups.filter(g=>TINT[g.state]).flatMap(g=>g.parts.map(p=>[p,TINT[g.state]])));
 const groupOfPart=p=>GROUPS.find(g=>g.parts.includes(p));
