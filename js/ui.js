@@ -47,6 +47,8 @@ function confirmSheet(title,text,action,danger,extra=''){return new Promise(res=
 const IN3D={'back-squat':'squat','deadlift':'deadlift','curl':'curl','seated-db-press':'shoulder-press','flat-db-press':'flat-press','incline-db-press':'incline-press','db-lateral-raise':'lateral-raise','hammer-curl':'hammer-curl','incline-db-curl':'incline-curl','rdl':'rdl','lat-pulldown':'lat-pulldown','seated-cable-row':'cable-row','chest-supported-row':'chest-row','rear-delt-fly':'rear-delt-fly','triceps-pressdown':'pressdown','overhead-triceps':'overhead-triceps','cable-lateral-raise':'cable-raise','machine-chest-press':'machine-press','leg-press':'leg-press','leg-curl':'leg-curl','hip-thrust':'hip-thrust','standing-calf':'standing-calf','seated-calf':'seated-calf','cable-crunch':'cable-crunch',
  ...Object.fromEntries('push-up incline-push-up decline-push-up diamond-push-up dip pike-push-up pull-up chin-up inverted-row air-squat reverse-lunge split-squat jump-squat single-leg-bridge slider-leg-curl single-leg-calf plank side-plank hollow-hold sit-up hanging-leg-raise burpee mountain-climber'.split(' ').map(k=>[k,k]))}; // the bodyweight moves have the same name in both places
 const CROP={'pull-up':'top','chin-up':'top','hanging-leg-raise':'top','single-leg-calf':'top',burpee:'low','air-squat':'low','jump-squat':'low','reverse-lunge':'low','split-squat':'low'}; // which end of a tall picture the small one keeps
+// The body shown in 3D: the woman or the man, chosen on the Body tab. Same lifts, same muscles, same advice.
+const she=()=>S.settings.body==='f',still3d=id=>`3d/still-${she()?'f-':''}${IN3D[id]}.jpg`,body3d=()=>['3d/index.html','3d/viewer.js','3d/model/body.glb',...(she()?['her.json','her.webp','her-id.png','hair.webp'].map(f=>'3d/model/fig/'+f):[])];
 const btn3d=id=>IN3D[id]?`<button type="button" class="btn see3d" data-3d="${esc(id)}">See it in 3D</button>`:'';
 async function open3d(id){
  if($('#three'))return;stopMap();const from=document.activeElement,el=document.createElement('div');el.id='three';
@@ -56,10 +58,10 @@ async function open3d(id){
  const key=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();close()}},msg=e=>{if(e.origin===location.origin&&e.data==='form3d-close')close()};
  function close(){try{el.querySelector('iframe').contentWindow.FORM3D.stop()}catch{}el.remove();rest.forEach(n=>n.inert=false);document.removeEventListener('keydown',key,true);removeEventListener('message',msg);if(from&&from.isConnected)from.focus({preventScroll:true});startMap()}
  el.querySelector('[data-back]').onclick=close;document.addEventListener('keydown',key,true);addEventListener('message',msg);
- let ok=false;try{ok=(await Promise.all(['3d/index.html','3d/viewer.js','3d/model/body.glb',`3d/still-${IN3D[id]}.jpg`].map(u=>fetch(u)))).every(r=>r.ok)}catch{}
+ let ok=false;try{ok=(await Promise.all([...body3d(),still3d(id)].map(u=>fetch(u)))).every(r=>r.ok)}catch{}
  if(!el.isConnected)return;
  if(!ok){el.querySelector('.three-msg').textContent='The 3D view needs signal the first time. After that it works offline.';return}
- const f=document.createElement('iframe');f.title=St.exById(id).name+' in 3D';const root=document.documentElement;f.src='3d/index.html?ex='+IN3D[id]+(root.classList.contains('focus')?'&look=wine':root.dataset.theme==='dark'?'&look=dark':'');f.onload=()=>el.querySelector('.three-msg')?.remove();el.append(f);
+ const f=document.createElement('iframe');f.title=St.exById(id).name+' in 3D';const root=document.documentElement;f.src='3d/index.html?ex='+IN3D[id]+(she()?'&body=f':'')+(root.classList.contains('focus')?'&look=wine':root.dataset.theme==='dark'?'&look=dark':'');f.onload=()=>el.querySelector('.three-msg')?.remove();el.append(f);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-3d]');if(b)open3d(b.dataset['3d'])});
 
@@ -193,9 +195,9 @@ const LIFTSETS=[['legs','Legs and glutes',['quads','glutes','hams','calves']],['
 const muscleNames=ks=>{const t=ks.map(k=>M.GROUPS.find(g=>g.id===k).name.toLowerCase()).join(', ');return t[0].toUpperCase()+t.slice(1)};
 const stageHTML=txt=>`<div class="bstage"><div><canvas data-body="front" aria-hidden="true"></canvas></div><div><canvas data-body="back" aria-hidden="true"></canvas></div></div><p class="fine bhint" role="status">${txt}</p>`;
 function vBody(){
- const seg=`<h1 class="title">Body</h1><div class="seg" role="tablist">${[['recovery','Recovery'],['lifts','Lifts in 3D']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${bodyTab===k}" data-a="btab" data-k="${k}">${l}</button>`).join('')}</div>`;
+ const seg=`<div class="bodytop"><h1 class="title">Body</h1><div class="seg" role="radiogroup" aria-label="Body shown in 3D">${[['f','Women'],['m','Men']].map(([k,l])=>`<button type="button" role="radio" aria-checked="${(k==='f')===she()}" data-a="who" data-k="${k}">${l}</button>`).join('')}</div></div><div class="seg" role="tablist">${[['recovery','Recovery'],['lifts','Lifts in 3D']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${bodyTab===k}" data-a="btab" data-k="${k}">${l}</button>`).join('')}</div>`;
  if(bodyTab==='lifts'){const set=LIFTSETS.find(x=>x[0]===liftSet),list=D.EXERCISES.filter(e=>IN3D[e.id]&&(set[2]?M.ROLES[e.id].main.some(k=>set[2].includes(k)):!M.ROLES[e.id].main.length));
-  return seg+`<div class="chp" role="radiogroup" aria-label="Muscles">${LIFTSETS.map(([k,l])=>`<button type="button" class="chip" role="radio" aria-checked="${k===liftSet}" data-a="liftset" data-k="${k}">${l}</button>`).join('')}</div><div class="lgrid">${list.map(e=>`<button type="button" data-3d="${e.id}"><span class="pic"><img src="3d/still-${IN3D[e.id]}.jpg" alt="" loading="lazy"${CROP[e.id]?` data-crop="${CROP[e.id]}"`:''}></span><b>${esc(St.exById(e.id).name)}</b><span class="fine">${set[2]?muscleNames(M.ROLES[e.id].main):'Whole body'}</span></button>`).join('')}</div>`}
+  return seg+`<div class="chp" role="radiogroup" aria-label="Muscles">${LIFTSETS.map(([k,l])=>`<button type="button" class="chip" role="radio" aria-checked="${k===liftSet}" data-a="liftset" data-k="${k}">${l}</button>`).join('')}</div><div class="lgrid">${list.map(e=>`<button type="button" data-3d="${e.id}"><span class="pic"><img src="${still3d(e.id)}" alt="" loading="lazy"${CROP[e.id]?` data-crop="${CROP[e.id]}"`:''}></span><b>${esc(St.exById(e.id).name)}</b><span class="fine">${set[2]?muscleNames(M.ROLES[e.id].main):'Whole body'}</span></button>`).join('')}</div>`}
  const r=M.recovery(),nd=St.nextDay();
  if(!S.sessions.length){const exs=planOf(nd),mn=new Set(exs.flatMap(e=>(M.rolesOf(e.id)||{main:[]}).main)),hp=new Set(exs.flatMap(e=>(M.rolesOf(e.id)||{help:[]}).help).filter(k=>!mn.has(k))),rest=M.GROUPS.filter(g=>!mn.has(g.id)&&!hp.has(g.id));
   const chips=(l,c)=>l.map(g=>`<button type="button" class="mchip ${c}" data-a="muscle" data-k="${g.id}"><i></i>${g.name}</button>`).join('');
@@ -205,7 +207,7 @@ function vBody(){
  return seg+`<div class="cols"><section><div class="bodyhd"><strong>${r.ready}<small>/${r.groups.length}</small></strong><p><b>muscles likely ready.</b> Next is ${esc(nd.id)}, ${wait?`likely ready from ${dayPart(wait)}`:'and its muscles are likely ready'}.</p></div>
  ${stageHTML('Loading the 3D body…')}<div class="kk">${STATES.map(([k,l])=>`<span class="st-${k}">${l}</span>`).join('')}</div></section>
  <section>${STATES.map(([k,l])=>{const list=r.groups.filter(g=>g.state===k);return list.length?`<div class="ms"><h2 class="st-${k}">${l}</h2>${list.map(row).join('')}</div>`:''}).join('')}
- <p class="fine pad">An estimate from your logged sets and the time since, not a measurement. Hard sets close to failure can need longer. If you feel sore, trust that. Forearms, neck and inner thighs aren't tracked, so they stay grey.${r.missed?` ${r.missed===1?'One lift':r.missed+' lifts'} you added yourself couldn't be placed on the map.`:''}</p></section></div>`;
+ <p class="fine pad">An estimate from your logged sets and the time since, not a measurement. Hard sets close to failure can need longer. If you feel sore, trust that. Forearms, neck and inner thighs aren't tracked, so they never light up.${r.missed?` ${r.missed===1?'One lift':r.missed+' lifts'} you added yourself couldn't be placed on the map.`:''}</p></section></div>`;
 }
 function muscleSheet(id){
  const g=M.recovery().groups.find(x=>x.id===id),lifts=S.program.days.flatMap(d=>planOf(d).filter(e=>(M.rolesOf(e.id)||{main:[]}).main.includes(id)).map(e=>({e,d})));
@@ -217,9 +219,9 @@ let mapN=0;
 function stopMap(){mapN++;const f=$('.bstage iframe');if(!f)return;try{f.contentWindow.FORM3D.stop()}catch{}f.remove();$('.bstage').classList.remove('on')}
 async function startMap(){
  const st=$('.bstage');if(!st||st.querySelector('iframe')||$('#three'))return;const n=++mapN,hint=t=>{const h=$('.bhint');if(h)h.textContent=t};
- let ok=false;try{ok=(await Promise.all(['3d/index.html','3d/viewer.js','3d/model/body.glb','3d/model/deadlift.glb','3d/model/muscles.json'].map(u=>fetch(u)))).every(r=>r.ok)}catch{}
+ let ok=false;try{ok=(await Promise.all([...body3d(),'3d/model/deadlift.glb','3d/model/muscles.json'].map(u=>fetch(u)))).every(r=>r.ok)}catch{}
  if(n!==mapN||!st.isConnected)return;if(!ok)return hint('The turning body needs signal the first time. After that it works offline.');
- const f=document.createElement('iframe');f.title='3D body';f.src='3d/index.html?map=1'+(document.documentElement.dataset.theme==='dark'?'&look=dark':'');st.append(f);
+ const f=document.createElement('iframe');f.title='3D body';f.src='3d/index.html?map=1'+(she()?'&body=f':'')+(document.documentElement.dataset.theme==='dark'?'&look=dark':'');st.append(f);
 }
 addEventListener('message',e=>{const f=$('.bstage iframe'),m=e.data&&e.data.form3d;if(!m||!f||e.source!==f.contentWindow)return;
  if(m.ready){f.contentWindow.FORM3D.map(M.tints(S.sessions.length?M.recovery():litRec(planOf(St.nextDay()).map(e=>e.id))));f.parentNode.classList.add('on');$('.bhint').textContent='Drag to turn. Tap a muscle.'}
@@ -927,6 +929,7 @@ async function act(a,b){
  case'plans':trainTab='plans';render();return scrollTo(0,0);case'plan-see':return planSheet(b.dataset.k);case'profile':return profileSheet();
  case'go-free':trainTab='free';return go('train');case'go-wod':T.close();trainTab='wod';return go('train');case'ttab':T.close();trainTab=b.dataset.k;histMonth=St.ymd().slice(0,7);return render();
  case'hmon':{const d=St.pd(histMonth+'-01');d.setMonth(d.getMonth()+(+b.dataset.n));histMonth=St.ymd(d).slice(0,7);return render()}
+ case'who':S.settings.body=b.dataset.k;await St.kv('settings',S.settings);render();return view.querySelector(`[data-a=who][data-k=${b.dataset.k}]`)?.focus({preventScroll:true});
  case'btab':bodyTab=b.dataset.k;return render();case'liftset':liftSet=b.dataset.k;return render();case'muscle':return muscleSheet(b.dataset.k);
  case'go-body':bodyTab='recovery';return go('body');case'go-lift':progEx=b.dataset.ex;return go('progress');
  case'plan':{const k=b.dataset.k;if(St.pd(k)<St.pd(St.ymd()))return;if(S.plan[k])delete S.plan[k];else S.plan[k]=true;await St.kv('plan',S.plan);return render()}

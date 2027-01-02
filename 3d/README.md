@@ -8,6 +8,8 @@ The bodyweight moves use `free.move`, a function that gives the whole body at an
 
 `?map=1` shows the same body standing still, front and back, with no bar. The Body tab loads it in a frame and colours it with `FORM3D.map(tints)`; the page answers with `postMessage({form3d:{ready|fail|pick}})`. The stills in `../body/` are pictures of this view, so remake them if the body, camera or lighting changes.
 
+`&body=f` shows the woman, chosen with Women/Men on the Body tab (`S.settings.body`). `src/woman.js` hides the man's muscles and puts her drawn body (`model/fig/`) on the same skeleton, so a new lift works for both. Each of her muscles has a number in `her-id.png`; the page colours and picks those as it does his. Every lift needs her still too: `still-f-<lift>.jpg`.
+
 The app was called FORM before, so saved data, caches and code keep `form-` names. Do not rename those: logs would be lost.
 
 Build after editing `src/` (no other build step exists in this repository):

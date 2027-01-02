@@ -4,6 +4,9 @@ MODEL, CLIPS AND MUSCLE TEXT (model/)
 Adapted from Fitnit Anatomy by Caden Burleson (https://github.com/cadenburleson/fitnit-anatomy), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The files are the originals; muscle text is shortened to the visible muscles. Colours, muscle fullness, arm pose and barbell are changed when the page runs.
 BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.
 
+THE WOMAN'S BODY (model/fig/)
+Body shape: MakeHuman base mesh and targets (https://github.com/makehumancommunity), CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/), reshaped. Muscle drawings and hair: made for Kairos by its owner. She moves on the skeleton and clips above.
+
 MUSCLE SHADER AND FIBRE TEXTURE (src/materials.js changed, src/fibre.js)
 MIT License
 
