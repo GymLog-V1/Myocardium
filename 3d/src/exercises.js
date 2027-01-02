@@ -1,3 +1,4 @@
+import {BODYWEIGHT} from './bodyweight.js';
 // One block per exercise. Roles are expected roles, not measured activity. `phases` are [share of the clip where it ends, name, cue].
 const QUADS=['vastus_lateralis','vastus_medialis','rectus_femoris'],HAMS=['biceps_femoris_long_head','semitendinosus','semimembranosus'],CALVES=['gastrocnemius_medial_head','gastrocnemius_lateral_head'],TRAPS=['trapezius_upper','trapezius_middle'],BICEPS=['biceps_brachii_long_head','biceps_brachii_short_head'],TRI=['triceps_brachii_long_head','triceps_brachii_lateral_head'],GRIP=['flexor_digitorum_superficialis','flexor_carpi_radialis','flexor_carpi_ulnaris'],D=Math.PI/180;
 // A bench with the back leaning `lean` degrees from upright, and the hips and feet to match.
@@ -21,7 +22,7 @@ const stand=u=>{const p=mix(14,-32,u),[y,z]=heel(p,.131,.16),d=span(5);return{ti
 const sit=u=>{const p=mix(18,-30,u),[y,z]=heel(p,.151,.24);return{tip:4,hip:[.6,-.26],foot:[.12,y,z],pitch:p,toe:0,knees:.05,pole:[1,.6]}};
 const crunch=u=>({tip:24,hip:[.10+THIGH*Math.cos(33*D),.1-THIGH*Math.sin(33*D)],foot:[.13,.1,.1-SHIN],pitch:-158,knees:.1,curl:mix(-10,68,u),neck:mix(0,14,u)});
 const thrustBar=u=>{const b=thrust(u),t=b.tip*D,o=.14;return[b.hip[0]-o*Math.sin(t),b.hip[1]+o*Math.cos(t)]};
-export const EXERCISES={
+const LIFTS={
  squat:{
   title:'Back squat',word:'squat',alt:'Muscle body in a back squat with the thighs in red',aria:'Muscle body doing a barbell back squat.',tall:174,low:{y:-.045},toes:28,view:{h:2.02,w:1.42,y:.86},
   phases:[[.4333,'Lowering','Breathe in, brace, then sit down between your hips.'],[.5333,'Bottom','Stay tight. Heels down, knees in line with your toes.'],[.8667,'Rising','Push the floor away. Breathe out near the top.'],[1.01,'Standing','Reset your breath before the next rep.']],
@@ -215,4 +216,5 @@ export const EXERCISES={
   roles:{primary:['rectus_abdominis'],secondary:['external_oblique'],stabilizer:['latissimus_dorsi','rectus_femoris','grip']},
   groups:{grip:['Grip','Forearm muscles that hold the rope.',GRIP]},
   hidden:'The inner obliques and the deep hip flexors work too, but sit under other muscles. We found no study of this exact exercise, so these roles come from studies of other weighted crunches.'}};
+export const EXERCISES={...LIFTS,...BODYWEIGHT};
 export const SHORT={adductor_magnus:'Inner thigh',rectus_abdominis:'Abs',external_oblique:'Obliques',trapezius_middle:'Mid traps',flexor_digitorum_superficialis:'Grip',deltoid_anterior:'Front delts',trapezius_upper:'Upper traps',serratus_anterior:'Serratus',pectoralis_major_clavicular:'Upper chest',infraspinatus:'Rear cuff',brachioradialis:'Outer forearm',deltoid_lateral:'Side delts',deltoid_posterior:'Rear delts',latissimus_dorsi:'Lats',teres_major:'Teres major',teres_minor:'Teres minor',triceps_brachii_long_head:'Long triceps',gluteus_maximus:'Glutes',gluteus_medius:'Side glute',rectus_femoris:'Centre quad',sartorius:'Sartorius',gracilis:'Gracilis',tibialis_anterior:'Shin',fibularis_longus:'Outer shin',soleus:'Deep calf'};

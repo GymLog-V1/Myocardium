@@ -32,7 +32,7 @@ const ROLES={
  'push-up':R('chest','front triceps'),'incline-push-up':R('chest','front triceps'),'decline-push-up':R('chest','front triceps'),'diamond-push-up':R('triceps chest','front'),'dip':R('chest triceps','front'),'pike-push-up':R('front','triceps side chest'),
  'chin-up':R('back','rear biceps'),'inverted-row':R('back','rear biceps'),
  'air-squat':R('quads glutes','hams calves'),'reverse-lunge':R('quads glutes','hams calves'),'split-squat':R('quads glutes','hams calves'),'jump-squat':R('quads glutes','hams calves'),'single-leg-bridge':R('glutes','quads hams'),'slider-leg-curl':R('hams','glutes calves'),'single-leg-calf':R('calves'),
- 'side-plank':R('abs'),'hollow-hold':R('abs'),'sit-up':R('abs'),'burpee':R('','quads glutes chest front triceps'),'step-burpee':R('','quads glutes chest front triceps'),
+ 'side-plank':R('abs','glutes'),'hollow-hold':R('abs'),'sit-up':R('abs'),'burpee':R('','quads glutes chest front triceps'),'step-burpee':R('','quads glutes chest front triceps'),
  // CrossFit moves. Running, rowing and rope work are conditioning too.
  'kb-swing':R('glutes hams','quads'),'thruster':R('quads glutes front','triceps side'),'db-thruster':R('quads glutes front','triceps side'),'db-snatch':R('glutes front','hams quads side'),'wall-ball':R('quads glutes','front triceps'),
  'box-jump':R('quads glutes','hams calves'),'box-step-up':R('quads glutes','hams calves'),'jump-rope':R('','calves'),'double-under':R('','calves'),'run':R('','quads hams calves'),'row-erg':R('','quads glutes back biceps'),
